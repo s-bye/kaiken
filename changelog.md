@@ -131,6 +131,8 @@ The first version of the project; the prototype is in progress and deployed on t
 - Login/password, cookie sessions, `/api/login`, `/api/logout`, `cli create-user` / `set-password` (D-013).
 
 ### Fixed
+- Two API processes starting on an empty database no longer fail on `schema_migrations`: the migration lock is
+  taken before the table is created (found by the Docker CI job, D-031).
 - The tab island changed width with the current tab's label; the current tab is one width now (128 px).
 - An open sheet was hard to leave: a downward swipe minimized the whole Mini App. The sheet now has ✕, closes on a
   pull down, and Telegram's vertical swipe is off while it is open (Bot API 7.7).
