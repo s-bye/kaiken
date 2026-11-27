@@ -43,11 +43,17 @@ Apple Pay   ─┘  (device                       (kept as is)    │           
   events; your manual edits are kept.
 - **Python + FastAPI + Postgres 18**, plain SQL, no ORM. The Mini App is vanilla JS with no build step.
   The bot is a separate worker process with an outbox queue, so a slow Telegram never slows down ingestion.
-- **No Docker:** systemd services and Caddy (TLS) on a small VPS (Debian, 4 GB is plenty).
+- **Docker or not:** one `docker compose up` on any server with Docker, or systemd services and Caddy on a
+  Debian VPS. 4 GB of memory is plenty either way.
 
 ## Set up your own
 
 You need a VPS with a domain name, a Telegram bot from [@BotFather](https://t.me/BotFather) and an iPhone.
+
+**With Docker (simplest):** [`deploy/docker/README.md`](deploy/docker/README.md) — fill in `.env` and `config.toml`,
+`docker compose up -d --build`, then step 5 below.
+
+**With systemd on Debian:**
 
 1. **Server.** As root on a fresh Debian 13: `deploy/bootstrap.sh` (packages, SSH by key only), then
    `deploy/postgres-upgrade.sh` if the server came with Debian's Postgres 17.
@@ -88,8 +94,8 @@ What the shortcut calls. Also served at `/shortcut/v1/*`; v1 only gets additive 
 
 ## Working on it
 
-- Setup, running locally, tests: [`docs/harness/commands.md`](docs/harness/commands.md). The e2e tests need a
-  Postgres test database.
+- `docker compose up` runs it locally, `docker compose run --rm tests` runs every test;
+  without Docker: [`docs/harness/commands.md`](docs/harness/commands.md).
 - Plans: [`roadmap.md`](roadmap.md) · decisions and why: [`decisions.md`](decisions.md) · changes:
   [`changelog.md`](changelog.md).
 - Rules for everyone, people and AI agents alike: [`AGENTS.md`](AGENTS.md) and [`docs/harness/`](docs/harness/).

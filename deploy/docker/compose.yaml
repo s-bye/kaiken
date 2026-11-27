@@ -1,0 +1,75 @@
+# A server on Docker (D-031): Postgres 18, the API, the bot worker and Caddy with automatic TLS.
+# Setup and updates: deploy/docker/README.md. Secrets come from deploy/docker/.env (never committed).
+name: kaiken
+
+x-app: &app
+  build: { context: ../.., target: runtime }
+  image: kaiken:latest
+  restart: unless-stopped
+  environment:
+    DATABASE_URL: postgresql://tracker:${POSTGRES_PASSWORD:?set it in .env}@db:5432/tracker
+    TG_TOKEN: ${TG_TOKEN:-}
+    TRACKER_WEBHOOK_SECRET: ${TRACKER_WEBHOOK_SECRET:?set it in .env}
+    TRACKER_CONFIG: /config/config.toml
+    TRACKER_SERVER_PUBLIC_URL: https://${DOMAIN:?set it in .env}
+  volumes:
+    - ./config.toml:/config/config.toml:ro
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  depends_on:
+    db: { condition: service_healthy }
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tracker
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_DB: tracker
+    # the memory budget of D-014 for a 4 GB server
+    command: ["postgres", "-c", "shared_buffers=1GB", "-c", "effective_cache_size=2560MB",
+              "-c", "work_mem=16MB", "-c", "max_connections=30"]
+    shm_size: 1g
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tracker -d tracker"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    <<: *app
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      api: { condition: service_healthy }    # the API applies the migrations first
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?set it in .env}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  db:
+  caddy-data:
+  caddy-config:

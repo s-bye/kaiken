@@ -47,3 +47,26 @@ jobs:
         env:
           TEST_DATABASE_URL: postgresql://app_test:app_test@127.0.0.1:5432/test-db
         run: pytest -p no:warnings -rfE
+
+  docker:
+    # the Docker path (D-031) is checked on every PR so it doesn't drift from the systemd one
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compose files are valid
+        run: |
+          docker compose config -q
+          cp deploy/docker/.env.example deploy/docker/.env
+          sed -i 's/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=ci/; s/^TRACKER_WEBHOOK_SECRET=$/TRACKER_WEBHOOK_SECRET=ci/' deploy/docker/.env
+          touch deploy/docker/config.toml
+          docker compose -f deploy/docker/compose.yaml config -q
+      - name: The runtime image starts and answers /healthz
+        run: |
+          docker build --target runtime -t kaiken:ci .
+          docker compose up -d --wait db
+          docker run -d --name api --network kaiken-dev_default -p 127.0.0.1:8000:8000             -e DATABASE_URL=postgresql://tracker:tracker@db:5432/tracker -e TRACKER_WEBHOOK_SECRET=ci kaiken:ci
+          for i in $(seq 40); do curl -fsS http://127.0.0.1:8000/healthz && exit 0; sleep 1; done
+          docker logs api; exit 1
+      - name: Tests in the dev container (unit + e2e)
+        run: docker compose run --rm tests

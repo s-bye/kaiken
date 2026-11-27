@@ -1,0 +1,8 @@
+# Only api/ goes into the image; nothing local or secret.
+*
+!api/
+api/**/__pycache__/
+api/**/*.py[cod]
+api/.pytest_cache/
+api/.ruff_cache/
+api/tests/__pycache__/

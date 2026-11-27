@@ -231,6 +231,7 @@ Current code: shortcut API v1, ingestion core, parser, the Telegram bot and Mini
 
 ### R-007 CI
 - Status: doing · P1
+- Progress: a `docker` job checks the compose files, the image and runs the suite in the dev container (D-031).
 - Progress: `.github/workflows/ci.yml` — ruff and the whole suite on a postgres:18 service on every pull request
   and push to main; a PR template with the definition of done. Left: the owner makes the check required on `main`.
 - What: `pytest` with a postgres:18 service (including the `rules/*.toml` examples); no Docker image build (D-014).
