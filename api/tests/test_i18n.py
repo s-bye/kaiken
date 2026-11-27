@@ -82,13 +82,13 @@ def test_bot_writes_in_the_users_language(client, db, device, tg):
     run_worker()
     [m] = tg.of("sendMessage")
     labels = [b["text"] for row in m["reply_markup"]["inline_keyboard"] for b in row]
-    assert "−450 KGS" in m["text"] and "✅ Accept" in labels and "❌ Reject" in labels
+    assert "−450 KGS" in m["text"] and "📝 Note" in labels and "❌ Reject" in labels
     tx = q(db, "select id, tg_message_id from transactions")[0]
     client.post("/tg/webhook", headers={"X-Telegram-Bot-Api-Secret-Token": WEBHOOK_SECRET}, json={
-        "update_id": 1, "callback_query": {"id": "cq", "from": {"id": OWNER}, "data": f"a:{tx['id']}",
+        "update_id": 1, "callback_query": {"id": "cq", "from": {"id": OWNER}, "data": f"n:{tx['id']}",
                                            "message": {"message_id": tx["tg_message_id"], "chat": {"id": OWNER}}}})
-    assert tg.of("answerCallbackQuery")[0]["text"] == "Accepted"
-    assert "✅ Accepted" in tg.of("editMessageText")[0]["text"]
+    prompt = tg.of("sendMessage")[-1]
+    assert prompt["text"].startswith("📝 Reply to this message") and prompt["reply_markup"]["input_field_placeholder"] == "Note"
 
 
 @pytest.mark.db

@@ -20,6 +20,9 @@ RULES FOR AGENTS
 The first version of the project; the prototype is in progress and deployed on the VPS (R-001).
 
 ### Added
+- Notes from the bot chat: 📝 under an operation asks for a reply, and the reply becomes the note; a reply to the
+  operation message works too, `-` clears it; both messages are then deleted and the operation message shows the
+  note (only "has a note" with `notify_detail = "short"`) (R-034, D-032).
 - Docker: a `Dockerfile`, `compose.yaml` for development (Postgres 18, live reload, tests in a container) and
   `deploy/docker/` for a server with Caddy and automatic TLS; CI checks both (D-031).
 - CI on GitHub Actions: lint and all tests on Postgres 18 for every pull request; a pull request template (R-007).
@@ -87,6 +90,8 @@ The first version of the project; the prototype is in progress and deployed on t
   asynchronous bot notifications (D-018), a single config file (D-019).
 
 ### Changed
+- The note field in the Mini App's operation sheet moved out of «Подробнее» to the main part, under the categories,
+  and takes two lines (R-034).
 - The bot reuses its HTTPS connection to Telegram: ~37 ms per Bot API call instead of ~95 ms;
   `telegram.keepalive_idle_sec` (default 120 s, 0 = off) closes a connection idle that long (D-030).
 - Mini App: "Add a device" instead of "Add an iPhone".
@@ -128,6 +133,8 @@ The first version of the project; the prototype is in progress and deployed on t
 - `app.cli`: `link-telegram <login> <telegram_id>`, `reparse <telegram_id>`, `tg-setup`, `tg-info`.
 
 ### Removed
+- «Принять» in the bot, «Подтвердить операцию», the unconfirmed filter and the dot in the Mini App: an operation
+  counts as soon as it arrives; Accept under older messages still answers (D-032).
 - Login/password, cookie sessions, `/api/login`, `/api/logout`, `cli create-user` / `set-password` (D-013).
 
 ### Fixed
@@ -163,3 +170,4 @@ The first version of the project; the prototype is in progress and deployed on t
 - `004_category_codes.sql`: `categories.code` for the 16 default categories, unique. Reversible (drop the
   column) (R-030, D-026).
 - `005_transfer_pairs.sql`: `transactions.pair_id` + an index; reversible (drop the column) (D-028).
+- `006_note_prompts.sql`: table `note_prompts` (the bot's open note prompts); reversible (drop the table) (D-032).

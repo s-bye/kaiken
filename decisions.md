@@ -287,7 +287,7 @@ RULES FOR AGENTS
 - Related: R-001, R-007, D-014.
 
 ## D-022 Expense review in the bot chat: accept, edit, reject
-- Date: 2026-11-23 · Status: accepted · Author: owner (details — agent)
+- Date: 2026-11-23 · Status: accepted, the Accept button superseded by D-032 · Author: owner (details — agent)
 - Context: every event is written to the DB as before; the owner wants to review new operations right in the bot chat.
 - Decision:
   - after ingestion an `outbox` job is queued with a delay (`telegram.notify_delay_sec`, 30 s) so the Wallet event and
@@ -430,3 +430,25 @@ RULES FOR AGENTS
 - Consequences: two deploy paths to keep in step — a change to the units or the Caddyfile needs the same change in
   the Docker files (CI catches what it can). The image is built on the server (`--build`); a registry can come later.
 - Related: D-014, D-019, D-021, R-001, R-007, R-028.
+
+## D-032 No Accept: an operation counts at once; a note from the chat instead
+- Date: 2026-11-27 · Status: accepted · Author: owner (details — agent)
+- Supersedes: D-022, the Accept button only.
+- Context: `confirmed_at` never changed any total: an operation counts from the moment it arrives. Accept only
+  added a tap to every message, and a note, the thing the owner wants to add quickly, was hidden in the Mini App
+  under «Подробнее».
+- Decision:
+  - the bot's first row is **📝 Note** and **Reject**; the Mini App drops «Подтвердить операцию», the unconfirmed
+    filter and the dot; `confirmed_at` stays in the schema and the API, unused by the UI; an Accept button under
+    a message sent before this still works;
+  - 📝 sends a prompt in reply mode (`force_reply`) as a reply to the operation message, remembered in
+    `note_prompts` (migration 006); the user's reply to it, or to the operation message itself, becomes the note;
+    the reply and the prompt are deleted and the operation message is redrawn with the note; `-` clears it; a new
+    prompt closes the open one in that chat; a note is cut at 500 characters and doesn't set `edited`;
+  - with `telegram.notify_detail = "short"` the message says only that a note exists, never its text;
+  - the Mini App shows the note field in the main part of the operation sheet, under the categories.
+- Alternatives: "the next message is the note" — a forgotten prompt would turn `350 кафе` into a note; only a reply
+  to the operation message, no button — needs no migration but is hard to discover; notes only in the Mini App.
+- Consequences: a bot can delete messages in a private chat for 48 hours, so a reply to an older prompt saves the
+  note and leaves the messages. A reply to any other message is still a typed expense.
+- Related: R-034, R-019, D-022, D-018.

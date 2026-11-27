@@ -41,7 +41,7 @@ api/app/notify.py        outbox queue, bot message rendering, worker step (D-018
 api/app/worker.py        bot worker process (tracker-bot.service)
 api/app/web/             /api/* for the Mini App: auth (initData), settings, devices, categories, summary,
                          transactions, export (CSV)
-api/app/bot/             /tg/webhook: routing, commands, typed expenses, buttons, summaries
+api/app/bot/             /tg/webhook: routing, commands, typed expenses, buttons, notes, summaries
 api/app/telegram.py      Bot API client (stdlib, IPv4, keep-alive pool — D-030)
 api/app/config.py        config.toml + env loader (D-019); db.py, cli.py — DB pool, admin commands
 api/migrations/          NNN_*.sql, applied on startup (invariant 3)

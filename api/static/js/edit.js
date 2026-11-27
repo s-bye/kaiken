@@ -1,5 +1,5 @@
 // The operation sheet (canvas "Soft · Карточка операции"): the amount as a header, amount and merchant fields,
-// category pills, the rest folded under "More"; confirm, show the source, hide, delete; save.
+// category pills, the note, the rest folded under "More"; show the source, hide, delete; save.
 import { $, $$, esc, KINDS, CURRENCIES, haptic, tick, ask, toast } from "./core.js";
 import { t } from "./i18n.js";
 import { nf, money, kindName, catName, curName, tint, catIcon, fmtWhen, localInput, toIso } from "./format.js";
@@ -19,8 +19,7 @@ export function editSheet(x) {
   const chip = own ? route_ : [x.bank, x.card, x.source && x.source !== "push" ? t(`source.${x.source}`) : null].filter(Boolean).join(" · ");
   const title = own ? t("tx.ownTransfer") : x.merchant || kindName(x.kind) || x.raw_title || t("tx.noTitle");
   const big = (amount, dir, cur) => `${own ? "" : sign(dir)}${esc(nf().format(Number(amount || 0)))}<small>${esc(curName(cur))}</small>`;
-  const meta = [x.balance != null ? t("meta.balance", { value: money(x.balance, x.currency) }) : null,
-                x.confirmed_at ? t("meta.confirmed") : null].filter(Boolean).join(" · ");
+  const meta = x.balance != null ? t("meta.balance", { value: money(x.balance, x.currency) }) : "";
   const openMore = isNew || x.status === "unparsed";
 
   const s = openSheet(`
@@ -38,6 +37,7 @@ export function editSheet(x) {
     <fieldset><legend>${esc(t("field.category"))}</legend>
       <div class="cat-pills">${st.cats.map((c) => `<button type="button" class="cat-pill ${c.id === cat ? "on" : ""}" data-c="${c.id}" aria-pressed="${c.id === cat}"><span class="cat-ic" aria-hidden="true" style="background:${tint(c.color)}">${catIcon(c.code, c.emoji, c.color)}</span>${esc(catName(c.name, c.code))}</button>`).join("")}</div>
     </fieldset>
+    <label>${esc(t("field.note"))}<textarea id="e-note" rows="2" maxlength="500" placeholder="${esc(t("field.notePlaceholder"))}">${esc(x.note || "")}</textarea></label>
     ${!isNew ? `<label class="check"><input type="checkbox" id="e-rule"> ${esc(t("field.rule"))}</label>` : ""}
     <details class="more" ${openMore ? "open" : ""}><summary>${esc(t("edit.more"))}</summary><div class="more-body">
       <div class="grid2">
@@ -46,11 +46,9 @@ export function editSheet(x) {
       </div>
       <label>${esc(t("field.kind"))}<select id="e-kind">${KINDS.map((k) => `<option value="${k}" ${k === x.kind ? "selected" : ""}>${esc(kindName(k))}</option>`).join("")}</select></label>
       <label>${esc(t("field.when"))}<input id="e-when" type="datetime-local" value="${localInput(x.occurred_at)}"></label>
-      <label>${esc(t("field.note"))}<input id="e-note" value="${esc(x.note || "")}"></label>
       ${!isNew && meta ? `<p class="muted meta">${esc(meta)}</p>` : ""}
     </div></details>
     ${!isNew ? `<div class="row wrap">
-      ${x.status === "parsed" && !x.confirmed_at ? `<button type="button" class="btn small" id="e-confirm">${esc(t("btn.confirmTx"))}</button>` : ""}
       ${x.source !== "manual" ? `<button type="button" class="btn small" id="e-raw">${esc(t("btn.showSource"))}</button>` : ""}
       ${x.status !== "ignored" && x.source !== "manual" ? `<button type="button" class="btn small" id="e-ignore">${esc(t("btn.hideTx"))}</button>` : ""}
       <button type="button" class="btn small danger" id="e-del">${esc(t("btn.deleteTx"))}</button>
@@ -89,7 +87,6 @@ export function editSheet(x) {
       done(r.rule_applied_to > 1 ? t("toast.ruleApplied", { n: r.rule_applied_to }) : t("toast.saved"));
     } catch (e) { haptic("error"); toast(e.message); }
   });
-  $("#e-confirm", s)?.addEventListener("click", async () => { await api(`/api/transactions/${x.id}`, { method: "PATCH", body: { confirmed: true } }); done(t("toast.confirmed")); });
   $("#e-ignore", s)?.addEventListener("click", async () => { await api(`/api/transactions/${x.id}`, { method: "PATCH", body: { status: "ignored" } }); done(t("toast.hidden")); });
   $("#e-del", s)?.addEventListener("click", async () => {
     if (!(await ask(t("confirm.delete")))) return;

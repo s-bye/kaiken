@@ -1,5 +1,6 @@
-"""The buttons under bot messages: a: accept, r: reject (deletes the row), c: category list, s: set category,
-b: back (D-022); u: not my own transfer, splits the pair (D-028); p: a summary's period (R-032). Only a whitelisted owner of the operation can change it.
+"""The buttons under bot messages: n: note (D-032), r: reject (deletes the row), c: category list, s: set category,
+b: back (D-022); u: not my own transfer, splits the pair (D-028); p: a summary's period (R-032); a: accept, only under
+messages sent before D-032. Only a whitelisted owner of the operation can change it.
 """
 from __future__ import annotations
 
@@ -11,6 +12,7 @@ from ..i18n import category_name, pick, t as tr
 from ..telegram import TelegramError
 from .commands import press_period
 from .common import whitelisted
+from .notes import ask_note
 
 log = logging.getLogger("tracker.bot")
 
@@ -18,7 +20,7 @@ log = logging.getLogger("tracker.bot")
 def parse_data(data: str) -> tuple[str, int, int | None] | None:
     parts = (data or "").split(":")
     try:
-        if len(parts) == 2 and parts[0] in ("a", "r", "c", "b", "u"):
+        if len(parts) == 2 and parts[0] in ("n", "a", "r", "c", "b", "u"):
             return parts[0], int(parts[1]), None
         if len(parts) == 3 and parts[0] == "s":
             return "s", int(parts[1]), int(parts[2])
@@ -75,6 +77,10 @@ def apply_action(tg_id: int, chat_id, message_id, action: str, tx_id: int, arg: 
         c.execute("update transactions set tg_chat_id = %s, tg_message_id = %s where id = %s",
                   (chat_id, message_id, tx_id))
 
+        if action == "n":
+            c.commit()
+            ask_note(c, chat_id, message_id, tx_id, lang)
+            return "", None, None
         if action == "r":
             full = notify.load(c, tx_id)
             # raw_events stays (D-002, D-022); a transfer between own accounts goes with both halves (D-028)
