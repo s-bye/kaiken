@@ -1,0 +1,30 @@
+# Bot worker: sends and updates bot messages from the outbox (R-019, D-018).
+# Installed to /etc/systemd/system/ by deploy/install.sh.
+[Unit]
+Description=Tracker bot worker
+After=network.target postgresql.service tracker.service
+Wants=postgresql.service
+
+[Service]
+Type=exec
+User=tracker
+Group=tracker
+WorkingDirectory=/opt/tracker/api
+EnvironmentFile=/etc/tracker/env
+ExecStart=/opt/tracker/venv/bin/python -m app.worker
+Restart=always
+RestartSec=5
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,31 @@
+# Tracker API under systemd (R-001, D-014). Installed to /etc/systemd/system/ by deploy/install.sh.
+[Unit]
+Description=Tracker API
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=exec
+User=tracker
+Group=tracker
+WorkingDirectory=/opt/tracker/api
+EnvironmentFile=/etc/tracker/env
+# Caddy in front terminates TLS and sets X-Forwarded-For (D-009); only 127.0.0.1 is trusted for it.
+ExecStart=/opt/tracker/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 2 \
+    --proxy-headers --forwarded-allow-ips 127.0.0.1 --no-server-header
+Restart=always
+RestartSec=3
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

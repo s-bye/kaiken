@@ -1,0 +1,9 @@
+# Caddy site for the tracker (R-001, D-009). deploy/install.sh replaces {{DOMAIN}} and writes /etc/caddy/Caddyfile.
+{{DOMAIN}} {
+	encode zstd gzip
+	request_body {
+		max_size 64KB
+	}
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy 127.0.0.1:8000
+}

@@ -1,0 +1,8 @@
+# Settings for the test suite (TRACKER_CONFIG points here, see conftest.py).
+[server]
+public_url = "https://tracker.test"
+
+[telegram]
+bot_username = "tracker_test_bot"
+allowed_user_ids = [111, 222]
+notify_delay_sec = 0

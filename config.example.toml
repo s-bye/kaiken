@@ -1,0 +1,32 @@
+# Tracker settings (D-019). Copy to config.toml (or point TRACKER_CONFIG at your file) and edit.
+# Every key below is optional; the value shown is the default.
+# Secrets never go here — only in the environment: DATABASE_URL, TG_TOKEN, TRACKER_WEBHOOK_SECRET.
+# Any key can be overridden with TRACKER_<SECTION>_<KEY>, e.g. TRACKER_TELEGRAM_ALLOWED_USER_IDS="[123456789]".
+
+[server]
+public_url = "http://localhost:8000"   # https://<domain> in production: the Mini App and webhook URLs come from it
+tz_display = "Asia/Bishkek"            # day and month boundaries
+shortcut_max_body = 32768              # bytes; Caddy also caps bodies at 64 KB
+
+[database]
+pool_max_size = 10                     # per process; max_connections in Postgres is 30 (D-014)
+
+[telegram]
+bot_username = ""                      # without @
+allowed_user_ids = []                  # whitelist of Telegram user ids; /start shows a stranger their id
+init_data_max_age_sec = 86400          # how long a Mini App session (initData) is accepted
+notify_default = ["expense", "unparsed"]  # what the bot sends unless a user changes it in the app;
+                                          # kinds: expense, income, transfer, withdrawal, unparsed
+notify_delay_sec = 30                  # wait so an Apple Pay event and its bank push merge into one message
+notify_detail = "full"                 # "full" (amount, merchant) or "short" ("new operation") — bot chats
+                                       # are not end-to-end encrypted
+worker_poll_sec = 2.0                  # how often the bot worker checks the queue
+keepalive_idle_sec = 120               # keep a connection to the Bot API open this long after its last call,
+                                       # so busy bots skip the TLS handshake; 0: a new connection per call
+
+[parser]
+dedup_window_sec = 300                 # Apple Pay + bank push merge window
+transfer_window_sec = 120              # an outgoing and an incoming transfer of the same amount in
+                                       # different banks this close: between own accounts
+notice_window_sec = 60                 # a bank push without an amount this close to an operation
+                                       # of the same bank becomes its note
