@@ -15,8 +15,10 @@ MIGRATIONS = Path(__file__).resolve().parent.parent / "migrations"
 
 def migrate():
     with pool.connection() as c:
-        c.execute("create table if not exists schema_migrations (name text primary key, applied_at timestamptz default now())")
+        # the lock first: processes starting together (uvicorn --workers 2 on an empty database) would otherwise
+        # race on `create table if not exists`, which is not safe under concurrency
         c.execute("select pg_advisory_xact_lock(4242)")
+        c.execute("create table if not exists schema_migrations (name text primary key, applied_at timestamptz default now())")
         done = {r["name"] for r in c.execute("select name from schema_migrations")}
         for f in sorted(MIGRATIONS.glob("*.sql")):
             if f.name in done:

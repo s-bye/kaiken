@@ -47,7 +47,8 @@ api/migrations/          NNN_*.sql, applied on startup (invariant 3)
 api/static/              Telegram Mini App, no build step: index.html, app.js, js/*.js (ES modules), style.css,
                          i18n/<code>.json, fonts/, icons/
 api/tests/               pytest: unit + e2e on Postgres (TEST_DATABASE_URL)
-deploy/                  VPS scripts and systemd units
+deploy/                  VPS scripts and systemd units; deploy/docker/ — the same on Docker (D-031)
+Dockerfile compose.yaml  image (dev, runtime) and the development stack
 config.example.toml      every setting with its default
 shortcuts/README.md      build spec for the iOS Shortcuts
 docs/harness/            agent rules

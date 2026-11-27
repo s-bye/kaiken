@@ -1,0 +1,9 @@
+# Caddy for the Docker setup (D-031): TLS from Let's Encrypt for $DOMAIN, the same site rules as deploy/Caddyfile.
+{$DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 64KB
+	}
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy api:8000
+}

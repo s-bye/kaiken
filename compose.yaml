@@ -1,0 +1,52 @@
+# Development (D-031): Postgres 18, the API with live reload, tests. Nothing here is a real secret.
+#   docker compose up                      API on http://127.0.0.1:8000 (migrations run on start)
+#   docker compose run --rm tests          the whole suite, e2e included, on its own test database
+#   docker compose --profile bot up        + the bot worker (needs TG_TOKEN in .env)
+name: kaiken-dev
+
+x-app: &app
+  build: { context: ., target: dev }
+  environment:
+    DATABASE_URL: postgresql://tracker:tracker@db:5432/tracker
+    TG_TOKEN: ${TG_TOKEN:-}
+    TRACKER_WEBHOOK_SECRET: dev-webhook-secret
+  volumes:
+    - ./api:/app
+  depends_on:
+    db: { condition: service_healthy }
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: tracker
+      POSTGRES_PASSWORD: tracker
+      POSTGRES_DB: tracker
+    volumes:
+      - dev-db:/var/lib/postgresql
+      - ./deploy/docker/initdb:/docker-entrypoint-initdb.d:ro
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tracker -d tracker"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    <<: *app
+    ports: ["127.0.0.1:8000:8000"]
+
+  worker:
+    <<: *app
+    profiles: [bot]
+    command: ["python", "-m", "app.worker"]
+
+  tests:
+    <<: *app
+    profiles: [tests]
+    environment:
+      TEST_DATABASE_URL: postgresql://tracker:tracker@db:5432/test-db
+    command: ["pytest", "-p", "no:warnings", "-p", "no:cacheprovider", "-rfE"]
+
+volumes:
+  dev-db:

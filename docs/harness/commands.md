@@ -3,6 +3,15 @@
 Run everything from `api/`. Python 3.12+. No Docker (D-014): Postgres 18 (D-021) runs natively
 (Windows — the EDB installer; Debian/Ubuntu — the PGDG apt repository).
 
+## With Docker (D-031)
+
+```bash
+docker compose up                    # Postgres 18 + the API on http://127.0.0.1:8000, live reload
+docker compose run --rm tests        # the whole suite, e2e included, on the test-db database
+```
+
+Without Docker:
+
 ## Setup
 
 ```bash
@@ -24,6 +33,9 @@ The UI is a Telegram Mini App: it logs in with `initData`, so outside Telegram i
 Telegram needs HTTPS for the Mini App and the webhook, so the bot is checked on the VPS.
 
 ## Deploy to the VPS (R-001)
+
+On Docker: `deploy/docker/README.md`. With systemd:
+
 
 One-time, as root on the server: `deploy/bootstrap.sh` (packages, SSH keys only), `deploy/postgres-upgrade.sh`
 (only for a server that came with Debian's Postgres 17). Then, for every update:

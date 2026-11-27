@@ -20,6 +20,8 @@ RULES FOR AGENTS
 The first version of the project; the prototype is in progress and deployed on the VPS (R-001).
 
 ### Added
+- Docker: a `Dockerfile`, `compose.yaml` for development (Postgres 18, live reload, tests in a container) and
+  `deploy/docker/` for a server with Caddy and automatic TLS; CI checks both (D-031).
 - CI on GitHub Actions: lint and all tests on Postgres 18 for every pull request; a pull request template (R-007).
 - BTB (Bai-Tushum Bank) is recognised by the parser (R-003).
 - Line icons for the 16 default categories in the Mini App (Lucide, ISC licence in `static/icons/LICENSE`), drawn in
@@ -129,6 +131,8 @@ The first version of the project; the prototype is in progress and deployed on t
 - Login/password, cookie sessions, `/api/login`, `/api/logout`, `cli create-user` / `set-password` (D-013).
 
 ### Fixed
+- Two API processes starting on an empty database no longer fail on `schema_migrations`: the migration lock is
+  taken before the table is created (found by the Docker CI job, D-031).
 - The tab island changed width with the current tab's label; the current tab is one width now (128 px).
 - An open sheet was hard to leave: a downward swipe minimized the whole Mini App. The sheet now has ✕, closes on a
   pull down, and Telegram's vertical swipe is off while it is open (Bot API 7.7).

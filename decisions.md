@@ -129,7 +129,7 @@ RULES FOR AGENTS
 - Related: R-014, R-016, D-008.
 
 ## D-014 Hosting: Hetzner VPS 4 GB, systemd, no Docker
-- Date: 2026-11-14 · Status: accepted (Postgres version — superseded by D-021) · Author: owner (details — agent)
+- Date: 2026-11-14 · Status: accepted (Postgres version — superseded by D-021; Docker as a second path — D-031) · Author: owner (details — agent)
 - Context: the owner installs services on the VPS directly, not via docker compose; the dev machine has no Docker either.
 - Decision:
   - Hetzner Cloud, 4 GB RAM; the OS (Ubuntu LTS / Debian) and architecture (x86 CX / ARM CAX) are chosen in R-001;
@@ -410,3 +410,23 @@ RULES FOR AGENTS
   the bot's, shared by all users, so the setting is per server, not per user: busy hours reuse them, quiet hours
   close them. Each process (API, bot worker) has its own pool.
 - Related: R-014, R-019, D-018.
+
+## D-031 Docker for development and as a second way to deploy
+- Date: 2026-11-27 · Status: accepted · Author: owner (details — agent)
+- Context: a second developer joins; running the e2e suite needs a Postgres the dev machines don't have, and a
+  new server is easier to set up with compose than with `install.sh`. D-014 kept Docker out because two deploy
+  paths drift apart without CI — CI now exists (R-007).
+- Decision:
+  - one `Dockerfile` (python:3.13-slim, non-root uid 10001), targets `dev` (with test dependencies, api/ mounted
+    for live reload) and `runtime` (the default; app, migrations, static only);
+  - `compose.yaml` in the root for development: Postgres 18 with a separate `test-db`, the API on 127.0.0.1:8000,
+    `tests` and the bot worker as profiles;
+  - `deploy/docker/compose.yaml` for a server: Postgres 18 (D-014's memory settings, its own volume, no published
+    port), the API (2 workers, read-only root, no capabilities), the worker, Caddy with automatic TLS; secrets in
+    `deploy/docker/.env`, settings in `deploy/docker/config.toml`, both outside git;
+  - the systemd setup (`deploy/install.sh`) stays and keeps working; the current VPS moves only when the owner
+    decides (`deploy/docker/README.md` has the steps);
+  - CI validates both compose files, builds the runtime image and runs the whole suite in the dev container.
+- Consequences: two deploy paths to keep in step — a change to the units or the Caddyfile needs the same change in
+  the Docker files (CI catches what it can). The image is built on the server (`--build`); a registry can come later.
+- Related: D-014, D-019, D-021, R-001, R-007, R-028.
