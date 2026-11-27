@@ -3,7 +3,8 @@
 A quick view of what is planned and what would be nice to have, grouped by kind of work.
 [`roadmap.md`](roadmap.md) stays the source of truth: the details, acceptance criteria and statuses live there;
 an item here with an `R-NNN` is one line from it. Items marked **idea** are not planned yet; one becomes work only
-after it gets a roadmap item.
+after it gets a roadmap item. Keep it in step with the roadmap: a new item gets a line here under its kind, a done or
+dropped one loses its line.
 
 Priorities as in the roadmap: **P0** the product doesn't work without it, **P1** important, **P2** improvement.
 

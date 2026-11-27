@@ -11,6 +11,7 @@ Mini App. Prototype, deployed on a VPS. The target architecture is reached only 
 1. `docs/harness/workflow.md` — how to work, permissions, definition of done.
 2. `docs/harness/invariants.md` — rules that must never break.
 3. `roadmap.md` — what to do; `decisions.md` — what not to change silently; `changelog.md` — what is done.
+   `TODO.md` is a short view of the roadmap by kind of work, plus ideas; an **idea** there is not a task.
 
 Also: `docs/harness/commands.md` (setup, run, tests), `docs/harness/style.md`, `README.md` (architecture).
 
