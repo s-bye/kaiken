@@ -34,9 +34,9 @@ Current code: shortcut API v1, ingestion core, parser, the Telegram bot and Mini
   - [ ] linter/formatter (ruff) + pre-commit, secret scanning;
   - [ ] fixtures layout `tests/fixtures/` + anonymization rules;
   - [ ] a test for each invariant in `docs/harness/invariants.md` (together with R-028);
-  - [ ] CI (merges with R-007);
+  - [x] CI (R-007);
   - [ ] Claude Code hooks (`.claude/settings.json`): tests after edits, block edits to applied migrations and `.env`;
-  - [ ] report / PR template.
+  - [x] PR template (`.github/pull_request_template.md`).
 - Acceptance: a new agent with no context sets up the environment, runs the tests and knows what is forbidden from
   `AGENTS.md` and `docs/harness/` alone; violations of invariants 1–3 are caught automatically (a test or a hook),
   not only by text.
@@ -230,7 +230,9 @@ Current code: shortcut API v1, ingestion core, parser, the Telegram bot and Mini
 - What: a monthly limit per category, progress in "Overview", a bot notification at 80% / 100%.
 
 ### R-007 CI
-- Status: todo · P1
+- Status: doing · P1
+- Progress: `.github/workflows/ci.yml` — ruff and the whole suite on a postgres:18 service on every pull request
+  and push to main; a PR template with the definition of done. Left: the owner makes the check required on `main`.
 - What: `pytest` with a postgres:18 service (including the `rules/*.toml` examples); no Docker image build (D-014).
 - Depends on: R-028.
 
