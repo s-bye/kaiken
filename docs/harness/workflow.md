@@ -14,7 +14,8 @@ Owner: the repository owner; a second maintainer works through pull requests. Co
 
 **Without asking** (within the task):
 - change code and tests; add tests and fixtures;
-- maintain `roadmap.md`, `changelog.md`, `decisions.md` following the rules in their headers;
+- maintain `roadmap.md`, `changelog.md`, `decisions.md` following the rules in their headers, and `TODO.md`
+  (its header says how);
 - propose decisions in `decisions.md` with status `proposed`.
 
 **Only after the owner confirms:**
@@ -40,7 +41,8 @@ Owner: the repository owner; a second maintainer works through pull requests. Co
 4. Test first: reproduce the bug or pin the new behavior, then write the code.
 5. Run the tests (`commands.md`). Don't leave them red; if you can't fix it, say so.
 6. In the same change: update `changelog.md` (`[Unreleased]`); a non-obvious choice → `decisions.md`;
-   the roadmap item → `done` and a line in "Done".
+   the roadmap item → `done` and a line in "Done"; its line in `TODO.md` is removed. A new roadmap item gets a
+   line in `TODO.md` under its kind; an **idea** there becomes work only after it gets a roadmap item.
 
 ## Definition of done
 

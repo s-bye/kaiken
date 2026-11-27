@@ -96,7 +96,7 @@ What the shortcut calls. Also served at `/shortcut/v1/*`; v1 only gets additive 
 
 - `docker compose up` runs it locally, `docker compose run --rm tests` runs every test;
   without Docker: [`docs/harness/commands.md`](docs/harness/commands.md).
-- Plans: [`roadmap.md`](roadmap.md) · decisions and why: [`decisions.md`](decisions.md) · changes:
+- Plans: [`roadmap.md`](roadmap.md), in short by kind of work and with ideas: [`TODO.md`](TODO.md) · decisions and why: [`decisions.md`](decisions.md) · changes:
   [`changelog.md`](changelog.md).
 - Rules for everyone, people and AI agents alike: [`AGENTS.md`](AGENTS.md) and [`docs/harness/`](docs/harness/).
   Changes go through pull requests; tests and a changelog line come with every change.
