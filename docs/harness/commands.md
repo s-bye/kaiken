@@ -50,4 +50,7 @@ the VPS in a separate `test-db` database (role `app_test`, no rights on `tracker
 
 Logs: `journalctl -u tracker -u tracker-bot -f`.
 
+CI (`.github/workflows/ci.yml`) runs the same lint and suite on every pull request; `main` takes changes only
+through a pull request with a green `tests` check.
+
 Unified cross-platform commands (`setup`, `db`, `test`, `run`, `lint`) — R-022.

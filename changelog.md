@@ -20,6 +20,7 @@ RULES FOR AGENTS
 The first version of the project; the prototype is in progress and deployed on the VPS (R-001).
 
 ### Added
+- CI on GitHub Actions: lint and all tests on Postgres 18 for every pull request; a pull request template (R-007).
 - BTB (Bai-Tushum Bank) is recognised by the parser (R-003).
 - Line icons for the 16 default categories in the Mini App (Lucide, ISC licence in `static/icons/LICENSE`), drawn in
   the category's colour; banks, income and own transfers get icons too. A user's own category and bot messages keep emoji.
