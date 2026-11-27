@@ -1,5 +1,5 @@
 // Operations tab: search, filters, rows grouped by day. Rows are shared with the inbox.
-import { $, $$, esc, tick } from "./core.js";
+import { $, $$, esc } from "./core.js";
 import { t } from "./i18n.js";
 import { money, kindName, catName, fmtTime, dayKey, fmtDay, fmtMonth, tint, catIcon, glyph } from "./format.js";
 import { st } from "./state.js";
@@ -13,11 +13,10 @@ export function txRow(x) {
   const title = own ? t("tx.ownTransfer") : x.merchant || kindName(x.kind) || x.raw_title || t("tx.noTitle");
   const sub = [own ? route : x.bank, x.card, fmtTime(x.occurred_at), x.source !== "push" ? t(`source.${x.source}`) : null].filter(Boolean).map(esc).join(" · ");
   const sign = own ? "" : x.direction === "in" ? "+" : x.direction === "out" ? "−" : "";
-  const unconfirmed = x.status === "parsed" && !x.confirmed_at;
   return `<button class="item" data-id="${x.id}">
     <span class="ic" aria-hidden="true" style="background:${own ? "var(--chip)" : tint(x.color)}">${own ? glyph("repeat")
       : catIcon(x.category_code, x.emoji, x.color, x.direction === "in" ? "arrow-down-left" : "circle-dashed")}</span>
-    <span class="main"><span class="t">${esc(title)}${unconfirmed ? ` <i class="dot" role="img" aria-label="${esc(t("list.notConfirmed"))}"></i>` : ""}</span>
+    <span class="main"><span class="t">${esc(title)}</span>
       <span class="s">${sub}${x.note ? " · " + esc(x.note) : ""}</span>
       ${x.raw_text ? `<span class="raw">${esc([x.raw_title, x.raw_text].filter(Boolean).join("\n"))}</span>` : ""}</span>
     <span class="amt num ${x.direction === "in" && !own ? "in" : ""}">${x.amount != null ? sign + money(x.amount, x.currency) : "?"}
@@ -38,7 +37,6 @@ export async function list() {
   const v = $("#view");
   const p = new URLSearchParams({ month: st.month, status: "parsed", ...st.filter });
   if (st.q) p.set("q", st.q);
-  if (st.unconfirmed) p.set("unconfirmed", "true");
   const rows = await api(`/api/transactions?${p}`);
   const fCat = st.cats.find((c) => String(c.id) === String(st.filter.category_id));
   const fName = st.filter.category_id !== undefined ? (fCat ? catName(fCat.name, fCat.code) : t("category.none"))
@@ -48,15 +46,9 @@ export async function list() {
     <label class="search-wrap"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
       <span class="sr-only">${esc(t("list.search"))}</span>
       <input class="search" id="q" type="search" placeholder="${esc(t("list.search"))}" value="${esc(st.q)}"></label>
-    <div class="chips">
-      <button class="chip ${st.unconfirmed ? "" : "on"}" id="f-all" aria-pressed="${!st.unconfirmed}">${esc(t("list.all"))}</button>
-      <button class="chip ${st.unconfirmed ? "on" : ""}" id="f-unconf" aria-pressed="${st.unconfirmed}">${esc(t("list.unconfirmed"))}</button>
-      ${fName ? `<button class="chip on" id="clear-f" aria-label="${esc(t("list.clearFilter", { name: fName }))}">${esc(fName)} ✕</button>` : ""}
-    </div>
-    ${rows.length ? groupByDay(rows) : `<p class="empty-state">${esc(t(st.unconfirmed ? "list.allConfirmed" : "list.empty"))}</p>`}`;
+    ${fName ? `<div class="chips"><button class="chip on" id="clear-f" aria-label="${esc(t("list.clearFilter", { name: fName }))}">${esc(fName)} ✕</button></div>` : ""}
+    ${rows.length ? groupByDay(rows) : `<p class="empty-state">${esc(t("list.empty"))}</p>`}`;
   let timer; $("#q").oninput = (e) => { clearTimeout(timer); timer = setTimeout(() => { st.q = e.target.value; list().then(() => { const q = $("#q"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }); }, 300); };
-  $("#f-all").onclick = () => { if (!st.unconfirmed) return; tick(); st.unconfirmed = false; list(); };
-  $("#f-unconf").onclick = () => { if (st.unconfirmed) return; tick(); st.unconfirmed = true; list(); };
   $("#clear-f")?.addEventListener("click", () => { st.filter = {}; list(); });
   bindRows(v, rows);
 }

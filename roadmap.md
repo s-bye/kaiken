@@ -15,7 +15,7 @@ RULES FOR AGENTS
 - Don't start items that rely on `proposed` decisions until the owner accepts them.
 -->
 
-Updated: 2026-11-14
+Updated: 2026-11-27
 
 Target architecture: own iOS Shortcuts (D-001) → API on a Hetzner VPS 4 GB, systemd, no Docker (D-014) → Postgres →
 Telegram bot + Mini App with Telegram login and a whitelist (D-012, D-013); all settings in one config (D-019).
@@ -188,6 +188,16 @@ Current code: shortcut API v1, ingestion core, parser, the Telegram bot and Mini
 - Acceptance: unit tests for the periods (Monday, the January turn, a shorter previous month); e2e: totals skip
   unparsed, duplicates and transfers, the button edits the summary, strangers are refused.
 - Progress: 149 tests pass on `test-db`; deployed 2026-11-24, `tg-setup` rerun; left: the owner's check in Telegram.
+
+### R-034 Notes from the chat, no Accept
+- Status: doing · P1 · Source: owner, 2026-11-27
+- What: the bot's 📝 button asks for a reply that becomes the operation's note, then the reply and the prompt are
+  deleted; Accept goes from the bot and the Mini App; the note field moves out of «Подробнее» (D-032).
+- Acceptance: e2e — the prompt, a reply saves the note and deletes both messages, a reply to the operation
+  message, `-` clears, a second prompt closes the first, a stranger is refused, a reply to another message is a
+  typed expense; the short detail level hides the text; the owner checks it in Telegram.
+- Progress: done on a branch, all tests pass on `test-db`; left: merge, deploy, the owner's check.
+- Decisions: D-032.
 
 ## Next
 

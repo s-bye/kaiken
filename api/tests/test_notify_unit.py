@@ -50,14 +50,23 @@ def test_fmt_amount():
     assert notify.fmt_amount(Decimal("1234567.5"), "KGS", "in") == "+1 234 567,50 KGS"
 
 
-def test_keyboard_before_and_after_accept():
+def test_keyboard_has_a_note_and_no_accept():
     kb = notify.main_keyboard(tx())["inline_keyboard"]
+    assert [b.get("callback_data") for b in kb[0]] == ["n:7", "r:7"]
     data = [b.get("callback_data") for row in kb for b in row]
-    assert "a:7" in data and "r:7" in data and "c:7" in data
+    assert "c:7" in data and "a:7" not in data
     edit = [b for row in kb for b in row if "web_app" in b]
     assert edit[0]["web_app"]["url"] == "https://tracker.test/?tx=7"
-    after = [b.get("callback_data") for row in notify.main_keyboard(tx(confirmed_at=datetime.now(timezone.utc)))["inline_keyboard"] for b in row]
-    assert "a:7" not in after and "r:7" in after
+    own = [b.get("callback_data") for row in notify.main_keyboard(tx(pair_id=8))["inline_keyboard"] for b in row]
+    assert own[:3] == ["n:7", "r:7", "u:7"]
+    unparsed = notify.main_keyboard(tx(status="unparsed", direction=None, kind=None))["inline_keyboard"]
+    assert [b.get("callback_data") for row in unparsed for b in row] == [None, "r:7"]
+
+
+def test_render_shows_the_note_and_no_accepted_line():
+    text = notify.render(tx(note="на <двоих>", confirmed_at=datetime.now(timezone.utc)))
+    assert "📝 на &lt;двоих&gt;" in text and "✅" not in text
+    assert "📝 на двоих" in notify.render(tx(pair_id=8, kind="transfer", note="на двоих"))
 
 
 def test_short_detail_hides_amounts(monkeypatch):
@@ -65,6 +74,8 @@ def test_short_detail_hides_amounts(monkeypatch):
     monkeypatch.setattr(config.settings.telegram, "notify_detail", "short")
     text = notify.render(tx())
     assert "450" not in text and "Globus" not in text
+    text = notify.render(tx(note="секрет"))
+    assert "секрет" not in text and "📝 Есть заметка" in text
 
 
 def test_wanted_falls_back_to_the_config_default():

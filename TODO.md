@@ -48,6 +48,8 @@ Known bugs, each breaking an invariant (`docs/harness/invariants.md`).
 
 ### Bot
 
+- [ ] **R-034** · P1 · 📝 Note instead of Accept: the note comes as a reply in the chat; left: merge, deploy and
+      the owner's check.
 - [ ] **R-019** · P1 · Per-user choice of which operations get a message; a daily digest.
 - [ ] **R-031**, **R-032** · P1 · Typed expenses and `/today` `/week` `/month` are deployed; left: the owner's check.
 - [ ] **idea** · A weekly digest on Monday morning, with the week's top categories against the previous week.

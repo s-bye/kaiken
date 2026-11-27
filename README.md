@@ -19,8 +19,8 @@ It runs on your own server. Bank texts go from your phone to your server and now
 - **Doesn't count twice.** An Apple Pay record and the bank push about the same payment become one operation.
   A transfer between your own accounts in two banks becomes one transfer, not spending plus income.
 - **Sorts by category** using merchant rules; tick "always for this merchant" once and it learns.
-- **Telegram bot:** a message per operation with Accept / Category / Edit / Reject, expenses typed as text
-  ("кофе 180"), and `/today`, `/week`, `/month` summaries.
+- **Telegram bot:** a message per operation with Note / Reject / Category / Edit (a note is just a reply in the
+  chat), expenses typed as text ("кофе 180"), and `/today`, `/week`, `/month` summaries.
 - **Mini App:** the month total, spending by day and category, the operation list with search, editing,
   CSV export. Russian and English, follows the Telegram light or dark theme.
 

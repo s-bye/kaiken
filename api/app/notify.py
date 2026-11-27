@@ -77,6 +77,8 @@ def render(t: dict) -> str:
     kind = classify(t) or "expense"
     if config.settings.telegram.notify_detail == "short":
         body = f"{KIND_EMOJI[kind]} {e(t_(lang, 'bot.short'))}"
+        if t.get("note"):
+            body += f"\n📝 {e(t_(lang, 'bot.hasNote'))}"   # the note itself stays out of the chat, like the amount
     elif kind == "unparsed":
         lines = [f"❓ <b>{e(t_(lang, 'bot.unparsed'))}</b>"]
         if t.get("amount") is not None:
@@ -90,6 +92,8 @@ def render(t: dict) -> str:
         route = " → ".join(x or "?" for x in (banks if t.get("direction") == "out" else banks[::-1]))
         body = "\n".join([f"{OWN_EMOJI} <b>{e(fmt_amount(t['amount'], t.get('currency'), lang=lang))}</b>",
                           e(t_(lang, "bot.ownTransfer")), e(route)])
+        if t.get("note"):
+            body += f"\n📝 {e(t['note'])}"
     else:
         title = t.get("merchant") or t_(lang, f"kind.{t.get('kind') or 'other'}")
         category = category_name(lang, t.get("category_code"), t.get("category"))
@@ -101,10 +105,7 @@ def render(t: dict) -> str:
             lines.append(f"📝 {e(t['note'])}")
         body = "\n".join(lines).rstrip()
     when = t["occurred_at"].astimezone(ZoneInfo(config.settings.server.tz_display)).strftime("%d.%m %H:%M")
-    text = f"{body}\n<i>{when}</i>"
-    if t.get("confirmed_at"):
-        text += f"\n✅ {e(t_(lang, 'bot.accepted'))}"
-    return text
+    return f"{body}\n<i>{when}</i>"
 
 
 def render_deleted(t: dict, label_key: str = "bot.rejected") -> str:
@@ -118,19 +119,15 @@ def edit_button(tx_id: int, label: str) -> dict:
 
 
 def main_keyboard(t: dict) -> dict:
+    """An operation counts as soon as it arrives, so there is no Accept: the first row is the note and Reject (D-032)."""
     i, lang = t["id"], t.get("lang")
     reject = {"text": t_(lang, "bot.btnReject"), "callback_data": f"r:{i}"}
     if classify(t) == "unparsed":
-        rows = [[edit_button(i, t_(lang, "bot.btnSort")), reject]]
-    elif t.get("pair_id"):
-        rows = [[{"text": t_(lang, "bot.btnNotOwn"), "callback_data": f"u:{i}"}, edit_button(i, t_(lang, "bot.btnEdit"))]]
-        rows.insert(0, [reject] if t.get("confirmed_at")
-                    else [{"text": t_(lang, "bot.btnAccept"), "callback_data": f"a:{i}"}, reject])
-    else:
-        rows = [[{"text": t_(lang, "bot.btnCategory"), "callback_data": f"c:{i}"}, edit_button(i, t_(lang, "bot.btnEdit"))]]
-        rows.insert(0, [reject] if t.get("confirmed_at")
-                    else [{"text": t_(lang, "bot.btnAccept"), "callback_data": f"a:{i}"}, reject])
-    return {"inline_keyboard": rows}
+        return {"inline_keyboard": [[edit_button(i, t_(lang, "bot.btnSort")), reject]]}
+    note = {"text": t_(lang, "bot.btnNote"), "callback_data": f"n:{i}"}
+    second = ({"text": t_(lang, "bot.btnNotOwn"), "callback_data": f"u:{i}"} if t.get("pair_id")
+              else {"text": t_(lang, "bot.btnCategory"), "callback_data": f"c:{i}"})
+    return {"inline_keyboard": [[note, reject], [second, edit_button(i, t_(lang, "bot.btnEdit"))]]}
 
 
 def category_keyboard(c: Connection, t: dict) -> dict:

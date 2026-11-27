@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from .. import config
-from . import callbacks, commands, digest, entry
+from . import callbacks, commands, digest, entry, notes
 
 log = logging.getLogger("tracker.bot")
 router = APIRouter()
@@ -61,5 +61,5 @@ def handle_update(update: dict):
             commands.handle_digest(msg, command[1:])
         elif command:
             commands.handle_help(msg)
-        else:
+        elif not notes.handle_reply(msg):
             entry.handle_entry(msg)

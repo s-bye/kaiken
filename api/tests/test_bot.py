@@ -35,7 +35,7 @@ def test_ingestion_only_queues_and_the_worker_sends(client, db, device, tg):
     assert m["chat_id"] == OWNER and "−450 KGS" in m["text"] and "Globus" in m["text"]
     data = [b.get("callback_data") for row in m["reply_markup"]["inline_keyboard"] for b in row]
     t = one_tx(db)
-    assert f"a:{t['id']}" in data and f"r:{t['id']}" in data
+    assert f"n:{t['id']}" in data and f"r:{t['id']}" in data and f"a:{t['id']}" not in data   # no Accept (D-032)
     assert (t["tg_chat_id"], t["tg_message_id"]) == (OWNER, 1001)
 
 
@@ -103,11 +103,13 @@ def sent(client, db, device, tg):
     return one_tx(db)
 
 
-def test_accept(client, db, tg, sent):
+def test_accept_under_an_old_message_still_works(client, db, tg, sent):
+    """Messages sent before D-032 still carry Accept; pressing it is answered and redraws the new buttons."""
     press(client, f"a:{sent['id']}", sent["tg_message_id"])
     assert one_tx(db)["confirmed_at"] is not None
-    assert "✅ Принято" in tg.of("editMessageText")[0]["text"]
     assert tg.of("answerCallbackQuery")[0]["text"] == "Принято"
+    data = [b.get("callback_data") for row in tg.of("editMessageText")[0]["reply_markup"]["inline_keyboard"] for b in row]
+    assert f"n:{sent['id']}" in data and f"a:{sent['id']}" not in data
 
 
 def test_reject_deletes_the_row_but_not_the_raw_event(client, db, tg, sent):
@@ -192,7 +194,7 @@ def test_typed_expense_is_saved_confirmed_with_a_message(client, db, tg):
     [m] = tg.of("sendMessage")
     assert "−350 KGS" in m["text"] and "Sierra" in m["text"]
     data = [b.get("callback_data") for row in m["reply_markup"]["inline_keyboard"] for b in row]
-    assert f"r:{t['id']}" in data and f"a:{t['id']}" not in data      # already confirmed: no Accept
+    assert f"r:{t['id']}" in data and f"n:{t['id']}" in data
     assert (t["tg_chat_id"], t["tg_message_id"]) == (OWNER, 1001)
     assert q(db, "select count(*) as n from raw_events")[0]["n"] == 0
     assert q(db, "select count(*) as n from outbox")[0]["n"] == 0
@@ -261,6 +263,78 @@ def test_typed_expense_in_english_matches_english_names(client, db, tg):
 
 def test_button_is_answered_before_the_message_is_redrawn(client, db, tg, sent):
     t = one_tx(db)
-    press(client, f"a:{t['id']}", t["tg_message_id"])
+    press(client, f"u:{t['id']}", t["tg_message_id"])
     methods = [m for m, _ in tg.calls]
     assert methods.index("answerCallbackQuery") < methods.index("editMessageText")
+
+
+# ------------------------------------------------------------------ notes from the chat (R-034, D-032)
+def reply(client, text: str, to: int, user: int = OWNER, message_id: int = 5000):
+    return hook(client, {"update_id": 1, "message": {"message_id": message_id, "text": text, "from": {"id": user},
+                                                     "chat": {"id": user}, "reply_to_message": {"message_id": to}}})
+
+
+def test_note_button_asks_for_a_reply(client, db, tg, sent):
+    press(client, f"n:{sent['id']}", sent["tg_message_id"])
+    [m] = tg.of("sendMessage")
+    assert m["reply_markup"]["force_reply"] is True
+    assert m["reply_parameters"]["message_id"] == sent["tg_message_id"]
+    assert q(db, "select transaction_id, message_id from note_prompts") ==         [{"transaction_id": sent["id"], "message_id": 1002}]
+    assert tg.of("editMessageText") == []                     # the operation message stays as it is
+
+
+def test_reply_to_the_prompt_saves_the_note_and_cleans_the_chat(client, db, tg, sent):
+    press(client, f"n:{sent['id']}", sent["tg_message_id"])
+    tg.calls.clear()
+    reply(client, "  подарок <коллеге>  ", to=1002)
+    t = one_tx(db)
+    assert t["note"] == "подарок <коллеге>" and not t["edited"]
+    assert sorted(d["message_id"] for d in tg.of("deleteMessage")) == [1002, 5000]   # the prompt and the reply
+    [e] = tg.of("editMessageText")
+    assert e["message_id"] == sent["tg_message_id"] and "📝 подарок &lt;коллеге&gt;" in e["text"]
+    assert q(db, "select count(*) as n from note_prompts")[0]["n"] == 0
+    assert tg.of("sendMessage") == []                         # not taken for a typed expense
+
+
+def test_reply_to_the_operation_message_is_a_note_too(client, db, tg, sent):
+    reply(client, "на двоих", to=sent["tg_message_id"])
+    assert one_tx(db)["note"] == "на двоих"
+    assert [d["message_id"] for d in tg.of("deleteMessage")] == [5000]
+
+
+def test_dash_clears_the_note(client, db, tg, sent):
+    reply(client, "на двоих", to=sent["tg_message_id"])
+    reply(client, "-", to=sent["tg_message_id"])
+    assert one_tx(db)["note"] is None
+    assert "📝" not in tg.of("editMessageText")[-1]["text"]
+
+
+def test_a_second_note_button_closes_the_first_prompt(client, db, tg, sent):
+    press(client, f"n:{sent['id']}", sent["tg_message_id"])
+    press(client, f"n:{sent['id']}", sent["tg_message_id"])
+    assert [d["message_id"] for d in tg.of("deleteMessage")] == [1002]
+    assert [r["message_id"] for r in q(db, "select message_id from note_prompts")] == [1003]
+
+
+def test_a_long_note_is_cut(client, db, tg, sent):
+    reply(client, "я" * 600, to=sent["tg_message_id"])
+    assert len(one_tx(db)["note"]) == 500
+
+
+def test_reply_to_another_message_is_a_typed_expense(client, db, tg, sent):
+    reply(client, "350 кафе", to=999)
+    assert q(db, "select count(*) as n from transactions where source = 'manual'")[0]["n"] == 1
+
+
+def test_a_stranger_cannot_write_a_note(client, db, tg, sent):
+    reply(client, "чужая", to=sent["tg_message_id"], user=STRANGER)
+    assert one_tx(db)["note"] is None
+
+
+def test_note_on_a_deleted_operation_is_not_saved(client, db, tg, sent):
+    press(client, f"n:{sent['id']}", sent["tg_message_id"])
+    press(client, f"r:{sent['id']}", sent["tg_message_id"])
+    assert q(db, "select count(*) as n from note_prompts")[0]["n"] == 0     # gone with the row
+    tg.calls.clear()
+    reply(client, "поздно", to=1002)
+    assert tg.of("deleteMessage") == []

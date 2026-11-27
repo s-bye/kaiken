@@ -80,6 +80,7 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { width: 100%
 input:not([type="checkbox"]):not([type="radio"]):focus, select:focus, textarea:focus { outline: none;
   box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
 input[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--warn) !important; }
+textarea { display: block; resize: vertical; line-height: 1.4; }
 input[type="color"] { padding: 6px; }
 input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--accent); }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
@@ -190,7 +191,6 @@ h2.view-title { font-size: 30px; font-weight: 600; letter-spacing: -0.035em; lin
 .chip { flex: none; min-height: var(--tap); border: 0; background: var(--card); box-shadow: 0 0 0 1px var(--hair); padding: 0 18px;
   border-radius: 999px; font-size: 15px; font-weight: 500; transition: transform var(--m-press) var(--ease), background-color 300ms var(--ease); }
 .chip.on { background: var(--accent); color: var(--accent-fg); box-shadow: none; }
-.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); vertical-align: middle; margin-left: 4px; }
 
 /* tabs: a floating glass island; the current tab is an accent pill with its label, the others are icons */
 .tabs { position: fixed; left: 16px; bottom: calc(18px + var(--inset-bottom)); z-index: 6;
