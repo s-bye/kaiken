@@ -3,14 +3,14 @@ import { $, esc } from "./core.js";
 import { t } from "./i18n.js";
 import { api } from "./api.js";
 import { setBadge } from "./shell.js";
-import { groupByDay, bindRows } from "./list.js";
+import { LIMIT, groupByDay, bindRows } from "./list.js";
+import { load } from "./views.js";
 
-export async function inbox() {
+export const inbox = () => load(() => api(`/api/transactions?status=unparsed&limit=${LIMIT}`), (rows) => {
   const v = $("#view");
-  const rows = await api(`/api/transactions?status=unparsed`);
   setBadge(rows.length);
   v.innerHTML = `<h2 class="view-title">${esc(t("inbox.title"))}</h2>
     <p class="muted hint">${esc(t("inbox.hint"))}</p>
     ${rows.length ? groupByDay(rows) : `<p class="empty-state">${esc(t("inbox.empty"))}</p>`}`;
   bindRows(v, rows);
-}
+}, inbox);

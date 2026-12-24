@@ -8,7 +8,7 @@ dropped one loses its line.
 
 Priorities as in the roadmap: **P0** the product doesn't work without it, **P1** important, **P2** improvement.
 
-Updated: 2026-11-27
+Updated: 2026-12-23
 
 ## Bugfixes
 
@@ -40,6 +40,8 @@ Known bugs, each breaking an invariant (`docs/harness/invariants.md`).
 
 ### Mini App
 
+- [ ] **R-035** · P1 · Fixes from the UI review (failed and slow loads, search, errors, contrast, keyboard); left:
+      merge, deploy and the owner's check.
 - [ ] **R-005** · P1 · Manage category rules: list, edit, delete (today they are only created from a transaction).
 - [ ] **R-006** · P1 · Monthly limits per category, progress in the overview, a bot message at 80% and 100%.
 - [ ] **R-030** · P1 · Finish the Russian/English polish and the owner's check in Telegram.

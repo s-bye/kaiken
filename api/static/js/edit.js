@@ -1,8 +1,8 @@
 // The operation sheet (canvas "Soft · Карточка операции"): the amount as a header, amount and merchant fields,
-// category pills, the note, the rest folded under "More"; show the source, hide, delete; save.
-import { $, $$, esc, KINDS, CURRENCIES, haptic, tick, ask, toast } from "./core.js";
+// the note, category pills, the rest folded under "More"; show the source, hide, delete; save.
+import { $, $$, esc, KINDS, CURRENCIES, haptic, tick, act, ask, toast } from "./core.js";
 import { t } from "./i18n.js";
-import { nf, money, kindName, catName, curName, tint, catIcon, fmtWhen, localInput, toIso } from "./format.js";
+import { num, money, kindName, catName, curName, tint, catIcon, fmtWhen, localInput, toIso } from "./format.js";
 import { st } from "./state.js";
 import { api } from "./api.js";
 import { route } from "./shell.js";
@@ -18,7 +18,7 @@ export function editSheet(x) {
   const route_ = own ? (x.direction === "out" ? [x.bank, x.pair_bank] : [x.pair_bank, x.bank]).map((b) => b || "?").join(" → ") : null;
   const chip = own ? route_ : [x.bank, x.card, x.source && x.source !== "push" ? t(`source.${x.source}`) : null].filter(Boolean).join(" · ");
   const title = own ? t("tx.ownTransfer") : x.merchant || kindName(x.kind) || x.raw_title || t("tx.noTitle");
-  const big = (amount, dir, cur) => `${own ? "" : sign(dir)}${esc(nf().format(Number(amount || 0)))}<small>${esc(curName(cur))}</small>`;
+  const big = (amount, dir, cur) => `${own ? "" : sign(dir)}${esc(num(Number(amount || 0)))}<small>${esc(curName(cur))}</small>`;
   const meta = x.balance != null ? t("meta.balance", { value: money(x.balance, x.currency) }) : "";
   const openMore = isNew || x.status === "unparsed";
 
@@ -34,10 +34,10 @@ export function editSheet(x) {
       <label>${esc(t("field.amount"))}<input id="e-amount" inputmode="decimal" value="${x.amount ?? ""}" placeholder="0"></label>
       <label>${esc(t("field.merchant"))}<input id="e-merchant" value="${esc(x.merchant || "")}" placeholder="${esc(t("field.merchantExample"))}"></label>
     </div>
+    <label>${esc(t("field.note"))}<textarea id="e-note" rows="2" maxlength="500" placeholder="${esc(t("field.notePlaceholder"))}">${esc(x.note || "")}</textarea></label>
     <fieldset><legend>${esc(t("field.category"))}</legend>
       <div class="cat-pills">${st.cats.map((c) => `<button type="button" class="cat-pill ${c.id === cat ? "on" : ""}" data-c="${c.id}" aria-pressed="${c.id === cat}"><span class="cat-ic" aria-hidden="true" style="background:${tint(c.color)}">${catIcon(c.code, c.emoji, c.color)}</span>${esc(catName(c.name, c.code))}</button>`).join("")}</div>
     </fieldset>
-    <label>${esc(t("field.note"))}<textarea id="e-note" rows="2" maxlength="500" placeholder="${esc(t("field.notePlaceholder"))}">${esc(x.note || "")}</textarea></label>
     ${!isNew ? `<label class="check"><input type="checkbox" id="e-rule"> ${esc(t("field.rule"))}</label>` : ""}
     <details class="more" ${openMore ? "open" : ""}><summary>${esc(t("edit.more"))}</summary><div class="more-body">
       <div class="grid2">
@@ -52,7 +52,7 @@ export function editSheet(x) {
       ${x.source !== "manual" ? `<button type="button" class="btn small" id="e-raw">${esc(t("btn.showSource"))}</button>` : ""}
       ${x.status !== "ignored" && x.source !== "manual" ? `<button type="button" class="btn small" id="e-ignore">${esc(t("btn.hideTx"))}</button>` : ""}
       <button type="button" class="btn small danger" id="e-del">${esc(t("btn.deleteTx"))}</button>
-    </div>` : ""}`);
+    </div>` : ""}`, t(isNew ? "edit.new" : x.status === "unparsed" ? "edit.unparsed" : "edit.title"));
 
   $$("[data-c]", s).forEach((b) => b.onclick = () => {
     tick(); cat = cat === Number(b.dataset.c) ? null : Number(b.dataset.c);
@@ -74,7 +74,7 @@ export function editSheet(x) {
     if (!amount || isNaN(Number(amount))) { haptic("error"); $("#e-amount", s).setAttribute("aria-invalid", "true"); return toast(t("toast.amount")); }
     const body = { amount, currency: val("#e-cur"), direction: val("#e-dir"), kind: val("#e-kind"), merchant: val("#e-merchant") || null,
                    note: val("#e-note") || null, occurred_at: toIso(val("#e-when")), category_id: cat };
-    try {
+    await act(async () => {
       if (isNew) { await api("/api/transactions", { method: "POST", body }); return done(t("toast.added")); }
       const changed = {}; // only what changed, so `edited` isn't set without need
       if (Number(amount) !== Number(x.amount)) changed.amount = amount;
@@ -85,15 +85,15 @@ export function editSheet(x) {
       if ($("#e-rule", s)?.checked && cat) changed.apply_rule = true;
       const r = await api(`/api/transactions/${x.id}`, { method: "PATCH", body: changed });
       done(r.rule_applied_to > 1 ? t("toast.ruleApplied", { n: r.rule_applied_to }) : t("toast.saved"));
-    } catch (e) { haptic("error"); toast(e.message); }
+    });
   });
-  $("#e-ignore", s)?.addEventListener("click", async () => { await api(`/api/transactions/${x.id}`, { method: "PATCH", body: { status: "ignored" } }); done(t("toast.hidden")); });
-  $("#e-del", s)?.addEventListener("click", async () => {
+  $("#e-ignore", s)?.addEventListener("click", (e) => act(async () => { await api(`/api/transactions/${x.id}`, { method: "PATCH", body: { status: "ignored" } }); done(t("toast.hidden")); }, e.currentTarget));
+  $("#e-del", s)?.addEventListener("click", (e) => act(async () => {
     if (!(await ask(t("confirm.delete")))) return;
     await api(`/api/transactions/${x.id}`, { method: "DELETE" }); haptic("warning"); toast(t("toast.deleted")); closeSheet(); route();
-  });
-  $("#e-raw", s)?.addEventListener("click", async () => {
+  }, e.currentTarget));
+  $("#e-raw", s)?.addEventListener("click", (e) => act(async () => {
     const r = await api(`/api/transactions/${x.id}/raw`);
     $("#e-raw", s).outerHTML = `<div class="raw full">${esc(JSON.stringify(r.payload, null, 2))}</div>`;
-  });
+  }, e.currentTarget));
 }

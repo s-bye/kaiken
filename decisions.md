@@ -452,3 +452,10 @@ RULES FOR AGENTS
 - Consequences: a bot can delete messages in a private chat for 48 hours, so a reply to an older prompt saves the
   note and leaves the messages. A reply to any other message is still a typed expense.
 - Related: R-034, R-019, D-022, D-018.
+
+## D-033 The note is above the categories in the operation sheet
+- Date: 2026-12-23 · Status: accepted · Author: owner (details — agent)
+- Context: D-032 put the note under the 16 category pills, so on a phone it was below the fold.
+- Decision: the note field goes between the amount and merchant fields and the categories. The rest of D-032 stands.
+- Consequences: the categories start lower by one field.
+- Related: D-032, R-035.

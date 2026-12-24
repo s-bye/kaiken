@@ -2,10 +2,11 @@
 import { TZ, CUR, esc } from "./core.js";
 import { i18n, t } from "./i18n.js";
 
-export const nf = () => new Intl.NumberFormat(i18n.locale, { maximumFractionDigits: 2 });
+// 1 250 and 1 250,50, never 1 250,5
+export const num = (n) => new Intl.NumberFormat(i18n.locale, { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n);
 export const nf0 = () => new Intl.NumberFormat(i18n.locale, { maximumFractionDigits: 0 });
 export const curName = (cur) => (cur === "KGS" ? t("currency.KGS") : CUR[cur] || cur || "");
-export const money = (a, cur = "KGS", round = false) => `${(round ? nf0() : nf()).format(Number(a || 0))} ${curName(cur)}`.trim();
+export const money = (a, cur = "KGS", round = false) => `${round ? nf0().format(Number(a || 0)) : num(Number(a || 0))} ${curName(cur)}`.trim();
 export const kindName = (k) => (k ? t(`kind.${k}`) : "");
 // a category's soft tint for its icon circle (canvas "Soft"); only a plain hex colour reaches the style attribute
 const HEX = /^#[0-9a-f]{3,8}$/i;
@@ -42,6 +43,7 @@ export const fmtDay = (key) => {
   if (key === today) return t("day.today"); if (key === y) return t("day.yesterday");
   return new Date(key + "T12:00:00").toLocaleDateString(i18n.locale, { weekday: "short", day: "numeric", month: "long" });
 };
+export const fmtDate = (key) => new Date(key + "T12:00:00").toLocaleDateString(i18n.locale, { day: "numeric", month: "long" });
 export const localInput = (iso) => { const d = iso ? new Date(iso) : new Date(); const p = (n) => String(n).padStart(2, "0");
   const s = new Date(d.toLocaleString("en-US", { timeZone: TZ })); return `${s.getFullYear()}-${p(s.getMonth() + 1)}-${p(s.getDate())}T${p(s.getHours())}:${p(s.getMinutes())}`; };
 export const toIso = (local) => local ? `${local}:00+06:00` : null;
