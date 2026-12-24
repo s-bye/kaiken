@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 
 from psycopg import Connection
 
-from . import config, telegram
+from . import config, telegram, vault
 from .i18n import category_name, t as t_
 from .telegram import TelegramError
 
@@ -52,18 +52,23 @@ def fmt_amount(amount, currency: str | None, direction: str | None = None, lang:
 
 
 def load(c: Connection, tx_id: int) -> dict | None:
-    return c.execute(
+    t = vault.open_tx(c.execute(
         """select t.*, c.name as category, c.code as category_code, c.emoji as category_emoji,
                   u.telegram_user_id, u.notify, u.lang, p.bank as pair_bank,
-                  e.payload->'push'->>'title' as raw_title,
-                  coalesce(e.payload->'push'->>'body', e.payload->'push'->>'text',
-                           e.payload->'wallet'->>'merchant') as raw_text
+                  e.payload as raw_payload, e.enc as raw_enc
            from transactions t
            join users u on u.id = t.user_id
            left join categories c on c.id = t.category_id
            left join raw_events e on e.id = t.raw_event_id
            left join transactions p on p.id = t.pair_id
-           where t.id = %s""", (tx_id,)).fetchone()
+           where t.id = %s""", (tx_id,)).fetchone())
+    if t:
+        body = vault.open_raw(t, "raw_payload", "raw_enc")
+        t.pop("raw_payload", None)
+        t["raw_title"] = vault.dig(body, "push", "title")
+        texts = (vault.dig(body, *k) for k in (("push", "body"), ("push", "text"), ("wallet", "merchant")))
+        t["raw_text"] = next((x for x in texts if x is not None), None)
+    return t
 
 
 def is_pair_half(t: dict) -> bool:
@@ -153,7 +158,7 @@ def enqueue_deleted(c: Connection, t: dict):
     full = load(c, t["id"]) if "telegram_user_id" not in t else t
     if full and full.get("tg_message_id"):
         enqueue(c, "tx_deleted", t["id"], {"chat_id": full["tg_chat_id"], "message_id": full["tg_message_id"],
-                                           "text": render_deleted(full, "bot.deleted")})
+                                           **vault.text_payload(full["user_id"], render_deleted(full, "bot.deleted"))})
 
 
 # ------------------------------------------------------------------ worker step
@@ -212,7 +217,7 @@ def handle(c: Connection, job: dict):
     elif job["kind"] == "tx_deleted":
         p = job["payload"]
         try:
-            edit(p["chat_id"], p["message_id"], p["text"], None)
+            edit(p["chat_id"], p["message_id"], vault.open_text(p), None)
         except TelegramError as e:
             if not e.gone:
                 raise

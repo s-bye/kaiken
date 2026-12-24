@@ -48,6 +48,9 @@ sudo bash ~/tracker-src/deploy/install.sh <domain>                 # on the serv
 Secrets: `/etc/tracker/env` (0600, root). Settings: `/etc/tracker/config.toml` (0640, root:tracker).
 Admin CLI: see `app/cli.py` (run through `systemd-run` with the service environment).
 
+Encryption (D-034): copy `TRACKER_DATA_KEY` from `/etc/tracker/env` to a safe place off the server, back up the
+database, set `encrypt = true` under `[database]`, stop `tracker` and `tracker-bot`, run `app.cli reseal`, start them.
+
 ## Tests
 
 ```bash

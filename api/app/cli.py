@@ -5,12 +5,14 @@
 
   link-telegram <login> <telegram_id>   attach an existing (pre-Telegram) user to a Telegram account
   reparse <telegram_id>                 reparse the user's transactions after a rules change
+  reseal                                bring stored data to database.encrypt: encrypt all of it, or decrypt it back
+                                        (stop tracker and tracker-bot and make a backup first)
   tg-setup                              register the webhook, the menu button and the /start command with Telegram
   tg-info                               show what Telegram knows about the webhook
 """
 import sys
 
-from . import config, i18n, telegram
+from . import config, i18n, telegram, vault
 from .db import migrate, pool
 from .services import reparse
 
@@ -30,6 +32,15 @@ def do_reparse(c, tg_id: str):
     if not u:
         sys.exit("нет пользователя с таким Telegram ID")
     print(reparse(c, u["id"]))
+
+
+def do_reseal(c):
+    n = vault.reseal(c)
+    c.commit()
+    c.autocommit = True
+    vault.scrub(c)
+    c.autocommit = False
+    print("encrypted:" if vault.enabled() else "decrypted:", n)
 
 
 def tg_setup():
@@ -68,13 +79,15 @@ def main():
     if cmd == "tg-info" and len(args) == 1:
         info = telegram.call("getWebhookInfo")
         return print({k: info.get(k) for k in ("url", "pending_update_count", "last_error_date", "last_error_message")})
-    db_cmds = {"link-telegram": (link_telegram, 3), "reparse": (do_reparse, 2)}
+    db_cmds = {"link-telegram": (link_telegram, 3), "reparse": (do_reparse, 2), "reseal": (do_reseal, 1)}
     if cmd not in db_cmds or len(args) != db_cmds[cmd][1]:
         sys.exit(__doc__)
     pool.open(wait=True)
     try:
         migrate()
         with pool.connection() as c:
+            vault.check(c)
+            c.commit()
             db_cmds[cmd][0](c, *args[1:])
             c.commit()
     finally:

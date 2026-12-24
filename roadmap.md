@@ -15,7 +15,7 @@ RULES FOR AGENTS
 - Don't start items that rely on `proposed` decisions until the owner accepts them.
 -->
 
-Updated: 2026-12-23
+Updated: 2026-12-24
 
 Target architecture: own iOS Shortcuts (D-001) → API on a Hetzner VPS 4 GB, systemd, no Docker (D-014) → Postgres →
 Telegram bot + Mini App with Telegram login and a whitelist (D-012, D-013); all settings in one config (D-019).
@@ -207,6 +207,17 @@ Current code: shortcut API v1, ingestion core, parser, the Telegram bot and Mini
   says so; all tests pass; the owner checks it in Telegram.
 - Progress: done on a branch, checked in a local browser with mock data; left: merge, deploy, the owner's check.
 - Decisions: D-033.
+
+### R-036 Encrypted operations in the database
+- Status: doing · P1 · Source: owner, 2026-12-24
+- What: a setting that encrypts what an operation says, so the server's owner doesn't see other users' spending in
+  the database, dumps and backups (D-034).
+- Acceptance: e2e — one scenario gives the same Mini App and bot answers with and without encryption, and no table shows
+  its texts; `reseal` converts the rows both ways without a change; a wrong key stops the start; on the server the
+  old rows are encrypted after a backup, and the key has a copy off the server.
+- Progress: the code is on a branch, all tests pass on `test-db`; left: merge, deploy, `reseal`, old plain
+  dumps.
+- Decisions: D-034.
 
 ## Next
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from .. import config, i18n, notify, telegram
+from .. import config, i18n, notify, telegram, vault
 from ..db import pool
 from ..i18n import category_name, pick, t as tr
 from ..services import pick_category
@@ -47,10 +47,13 @@ def handle_entry(msg: dict):
             category_id = pick_category(c, u["id"], {"kind": kind, "direction": entry.direction, "merchant": merchant})
         when = now if entry.day is None or entry.day == now.date() else datetime.combine(entry.day, now.time(), tz)
         tx_id = c.execute(
-            """insert into transactions (user_id, source, occurred_at, direction, kind, amount, currency, merchant,
-                                         category_id, category_manual, status, edited, confirmed_at)
-               values (%s, 'manual', %s, %s, %s, %s, %s, %s, %s, %s, 'parsed', true, now()) returning id""",
-            (u["id"], when, entry.direction, kind, entry.amount, entry.currency, merchant, category_id, by_word),
+            """insert into transactions (user_id, source, occurred_at, direction, kind, currency, category_id,
+                                         category_manual, status, edited, confirmed_at, amount, merchant, enc)
+               values (%(user)s, 'manual', %(at)s, %(direction)s, %(kind)s, %(currency)s, %(cat)s, %(by_word)s,
+                       'parsed', true, now(), %(amount)s, %(merchant)s, %(enc)s) returning id""",
+            {"user": u["id"], "at": when, "direction": entry.direction, "kind": kind, "currency": entry.currency,
+             "cat": category_id, "by_word": by_word,
+             **vault.tx_columns(u["id"], {"amount": entry.amount, "merchant": merchant})},
         ).fetchone()["id"]
         c.commit()
         t = notify.load(c, tx_id)

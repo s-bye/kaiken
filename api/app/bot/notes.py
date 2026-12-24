@@ -10,7 +10,7 @@ import logging
 
 from psycopg import Connection
 
-from .. import notify, telegram
+from .. import notify, telegram, vault
 from ..db import pool
 from ..i18n import t as tr
 from ..telegram import TelegramError
@@ -66,7 +66,7 @@ def handle_reply(msg: dict) -> bool:
         text = msg["text"].strip()
         note = None if text in CLEAR else text[:MAX_NOTE]
         # a note is not an edit of what the bank sent: `edited` stays, as in the Mini App
-        c.execute("update transactions set note = %s, updated_at = now() where id = %s", (note, t["id"]))
+        vault.update_tx(c, t["id"], note=note)
         c.commit()
         full = notify.load(c, t["id"])
     delete_quietly(chat_id, msg["message_id"])

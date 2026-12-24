@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 
 from psycopg import Connection
 
-from .. import config
+from .. import config, vault
 from ..i18n import category_name, t as tr
 from ..notify import fmt_amount
 from .common import open_button
@@ -54,25 +54,41 @@ def window(period: str, now: datetime) -> Window:
     return Window(start, now, prev_start, prev_end)
 
 
-def totals(c: Connection, user_id: int, start: datetime, end: datetime) -> list[dict]:
-    return c.execute(
-        """select currency,
-                  coalesce(sum(amount) filter (where direction = 'out' and kind <> 'transfer'), 0) as spent,
-                  coalesce(sum(amount) filter (where direction = 'in'), 0) as income,
-                  count(*) filter (where direction = 'out' and kind <> 'transfer') as n
-           from transactions
-           where user_id = %s and status = 'parsed' and pair_id is null      -- own accounts don't count (D-028)
-             and occurred_at >= %s and occurred_at < %s
-           group by currency""", (user_id, start, end)).fetchall()
+def operations(c: Connection, user_id: int, start: datetime, end: datetime) -> list[dict]:
+    """Summed in Python: the amounts may be sealed (D-034)."""
+    return vault.open_all(c.execute(
+        f"""select t.currency, t.direction, t.kind, t.pair_id, t.category_id, c.name, c.code, c.emoji, {vault.TX_COLUMNS}
+            from transactions t left join categories c on c.id = t.category_id
+            where t.user_id = %s and t.status = 'parsed' and t.occurred_at >= %s and t.occurred_at < %s""",
+        (user_id, start, end)).fetchall())
 
 
-def by_category(c: Connection, user_id: int, start: datetime, end: datetime) -> list[dict]:
-    return c.execute(
-        """select c.name, c.code, c.emoji, sum(t.amount) as total
-           from transactions t left join categories c on c.id = t.category_id
-           where t.user_id = %s and t.status = 'parsed' and t.direction = 'out' and t.kind <> 'transfer'
-             and t.currency = %s and t.occurred_at >= %s and t.occurred_at < %s
-           group by 1, 2, 3 order by total desc, 1""", (user_id, BASE_CURRENCY, start, end)).fetchall()
+def is_spending(t: dict) -> bool:
+    return t["direction"] == "out" and t["kind"] != "transfer"
+
+
+def totals(rows: list[dict]) -> dict[str, dict]:
+    out: dict[str, dict] = {}
+    for t in rows:
+        if t["pair_id"]:
+            continue      # own accounts don't count (D-028)
+        s = out.setdefault(t["currency"], {"spent": Decimal(0), "income": Decimal(0), "n": 0})
+        if is_spending(t):
+            s["spent"] += t["amount"] or 0
+            s["n"] += 1
+        elif t["direction"] == "in":
+            s["income"] += t["amount"] or 0
+    return out
+
+
+def by_category(rows: list[dict]) -> list[dict]:
+    out: dict = {}
+    for t in rows:
+        if is_spending(t) and t["currency"] == BASE_CURRENCY:
+            s = out.setdefault(t["category_id"], {"name": t["name"], "code": t["code"], "emoji": t["emoji"],
+                                                  "total": Decimal(0)})
+            s["total"] += t["amount"] or 0
+    return sorted(out.values(), key=lambda s: (-s["total"], s["name"] is None, s["name"] or ""))
 
 
 def render(c: Connection, user_id: int, lang: str, period: str, now: datetime | None = None) -> str:
@@ -80,8 +96,8 @@ def render(c: Connection, user_id: int, lang: str, period: str, now: datetime | 
     e = html.escape
     now = now or datetime.now(ZoneInfo(config.settings.server.tz_display))
     w = window(period, now)
-    cur = {r["currency"]: r for r in totals(c, user_id, w.start, w.end)}
-    prev = {r["currency"]: r for r in totals(c, user_id, w.prev_start, w.prev_end)}
+    rows = operations(c, user_id, w.start, w.end)
+    cur, prev = totals(rows), totals(operations(c, user_id, w.prev_start, w.prev_end))
     base = cur.get(BASE_CURRENCY) or {"spent": Decimal(0), "income": Decimal(0), "n": 0}
     money = lambda a: fmt_amount(a, BASE_CURRENCY, lang=lang)
 
@@ -100,7 +116,7 @@ def render(c: Connection, user_id: int, lang: str, period: str, now: datetime | 
             delta = f" ({'▲' if pct > 0 else '▼'} {abs(pct)}%)" if pct else " (=)"
         lines.append(e(tr(lang, f"digest.prev.{period}", amount=money(before))) + delta)
 
-    cats = by_category(c, user_id, w.start, w.end)
+    cats = by_category(rows)
     if cats:
         lines.append("")
         for r in cats[:TOP]:

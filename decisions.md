@@ -459,3 +459,29 @@ RULES FOR AGENTS
 - Decision: the note field goes between the amount and merchant fields and the categories. The rest of D-032 stands.
 - Consequences: the categories start lower by one field.
 - Related: D-032, R-035.
+
+## D-034 Operations are encrypted with a key kept on the server
+- Date: 2026-12-24 · Status: accepted · Author: owner (details — agent)
+- Changes: D-002, only in how `raw_events` is stored.
+- Context: several people use one server, and its owner works with the database as a DBA. They should not see other
+  people's spending in a query, a dump or a backup.
+- Decision:
+  - `database.encrypt` (off by default) seals the amount, balance, merchant, card and note of an operation, the raw event,
+    a user's own merchant rules and the text of a queued message: AES-256-GCM, a key per user derived with HKDF
+    from `TRACKER_DATA_KEY`, one blob per row, padded so its length says little;
+  - readable: whose row it is, time, bank, currency, category, direction, kind, status, category and device names;
+  - sealed values are filtered and summed in Python for both kinds of rows, so there is one code path;
+  - migration 007 adds the `enc` columns; `app.cli reseal` converts stored rows to the current setting, checks each one
+    by reading it back, then rewrites the tables and their statistics. It is the only code that updates `raw_events`;
+  - the services refuse to start when the key doesn't open the stored data;
+  - the access log keeps no query strings: they hold search words.
+- Alternatives: a key only the user has (end to end) — the server parses the pushes, so its admin could still
+  capture new ones, while bot summaries, the merge and reparse would stop working and a lost password would
+  lose the history; pgcrypto — the key would travel in SQL and could reach the Postgres log; disk encryption —
+  doesn't hide anything from a query.
+- Consequences: this stops a casual look and a leaked dump, not a deliberate one. Root can read the key, and whoever
+  has the bot token can sign in as any user. A lost key loses the data, so its copy is kept off the server and apart
+  from the backups. Dumps made before `reseal` stay readable, and old WAL files do until Postgres recycles them.
+  There is no key rotation yet.
+- Dependency: `cryptography`.
+- Related: R-036, R-013, D-002, D-019.

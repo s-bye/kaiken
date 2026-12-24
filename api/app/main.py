@@ -6,12 +6,26 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from . import vault
 from .bot.webhook import router as bot_router
 from .db import migrate, pool
 from .shortcut_api import router as shortcut_router, short_router
 from .web import router as web_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+
+
+class NoQuery(logging.Filter):
+    """The access log keeps the path only: a query holds search words and the signature of an export link (D-034)."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, tuple) and len(record.args) == 5:
+            a = record.args
+            record.args = (*a[:2], str(a[2]).partition("?")[0], *a[3:])
+        return True
+
+
+logging.getLogger("uvicorn.access").addFilter(NoQuery())
 STATIC = Path(__file__).resolve().parent.parent / "static"
 
 
@@ -29,6 +43,8 @@ class Static(StaticFiles):
 async def lifespan(app: FastAPI):
     pool.open(wait=True)
     migrate()
+    with pool.connection() as c:
+        vault.check(c)
     yield
     pool.close()
 
