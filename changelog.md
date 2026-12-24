@@ -90,6 +90,8 @@ The first version of the project; the prototype is in progress and deployed on t
   asynchronous bot notifications (D-018), a single config file (D-019).
 
 ### Changed
+- Mini App: the note is above the categories; closing a sheet with unsaved changes asks first; a tap or drag on the
+  daily chart shows that day's total; line icons for devices and their buttons (R-035, D-033).
 - The note field in the Mini App's operation sheet moved out of «Подробнее» to the main part, under the categories,
   and takes two lines (R-034).
 - The bot reuses its HTTPS connection to Telegram: ~37 ms per Bot API call instead of ~95 ms;
@@ -138,6 +140,15 @@ The first version of the project; the prototype is in progress and deployed on t
 - Login/password, cookie sessions, `/api/login`, `/api/logout`, `cli create-user` / `set-password` (D-013).
 
 ### Fixed
+- Mini App: a month or tab that fails to load says so and offers a retry; before, the old month's total stayed under the
+  new month's name. A slow answer no longer lands on another month or tab (R-035).
+- Mini App: search keeps every letter typed while the answer is on its way; opening a category or bank from the overview
+  clears the previous search; an empty search says "nothing found", not "no transactions this month" (R-035).
+- Mini App: a failed delete, hide, setting or device action shows an error instead of nothing (R-035).
+- Mini App: the month's list shows up to 1000 operations (was 300, silently) and says when it is cut (R-035).
+- Mini App: typed values no longer look like placeholders, small grey text keeps 4.5:1 contrast, amounts read
+  1 250,50, not 1 250,5; the keyboard and screen readers stay inside an open sheet, Escape closes it (R-035).
+- The bot's greeting and the settings no longer offer to "accept" an operation (D-032).
 - Two API processes starting on an empty database no longer fail on `schema_migrations`: the migration lock is
   taken before the table is created (found by the Docker CI job, D-031).
 - The tab island changed width with the current tab's label; the current tab is one width now (128 px).

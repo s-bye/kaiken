@@ -15,7 +15,7 @@ RULES FOR AGENTS
 - Don't start items that rely on `proposed` decisions until the owner accepts them.
 -->
 
-Updated: 2026-11-27
+Updated: 2026-12-23
 
 Target architecture: own iOS Shortcuts (D-001) → API on a Hetzner VPS 4 GB, systemd, no Docker (D-014) → Postgres →
 Telegram bot + Mini App with Telegram login and a whitelist (D-012, D-013); all settings in one config (D-019).
@@ -198,6 +198,15 @@ Current code: shortcut API v1, ingestion core, parser, the Telegram bot and Mini
   typed expense; the short detail level hides the text; the owner checks it in Telegram.
 - Progress: done on a branch, all tests pass on `test-db`; left: merge, deploy, the owner's check.
 - Decisions: D-032.
+
+### R-035 Mini App: honest states and accessibility
+- Status: doing · P1 · Source: a UI review the owner asked for, 2026-12-23
+- What: fix what the review found: stale or misplaced data after a failed or slow request, lost search letters, silent
+  errors, the silent 300-row cut, unsaved changes lost, contrast, keyboard use; the note above the categories.
+- Acceptance: with a failed or slow request the screen never shows another month's or tab's data; every failed action
+  says so; all tests pass; the owner checks it in Telegram.
+- Progress: done on a branch, checked in a local browser with mock data; left: merge, deploy, the owner's check.
+- Decisions: D-033.
 
 ## Next
 

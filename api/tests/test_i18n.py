@@ -30,6 +30,22 @@ def test_every_language_has_every_key_and_placeholder():
             assert got == want, f"{code}.{key}: placeholders {got} != {want}"
 
 
+def test_every_word_the_mini_app_asks_for_exists():
+    """t("key") with a missing key would show the key itself on the screen (R-035)."""
+    static = i18n.DIR.parent
+    code = "\n".join(p.read_text(encoding="utf-8") for p in [static / "index.html", *(static / "js").glob("*.js")])
+    code = re.sub(r"^\s*//.*$", "", code, flags=re.M)   # comments show examples
+    used = set(re.findall(r'\bt\("([\w.]+)"', code)) | set(re.findall(r'data-i18n(?:-aria)?="([\w.]+)"', code))
+    assert len(used) > 50 and used <= set(words(i18n.default())), sorted(used - set(words(i18n.default())))
+
+
+@pytest.mark.parametrize("code, word", [("ru", "принять"), ("en", "accept it"), ("en", "can accept")])
+def test_no_text_offers_accept(code, word):
+    """The Accept button is gone (D-032)."""
+    texts = [f for v in words(code).values() for f in (v.values() if isinstance(v, dict) else [v])]
+    assert not [x for x in texts if word in x]
+
+
 def test_index_lists_files_that_exist():
     for code in i18n.codes():
         assert (i18n.DIR / f"{code}.json").is_file()

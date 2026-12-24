@@ -1,6 +1,6 @@
 // Bottom sheets: a double-bezel card that closes by ✕, Telegram's Back button, the backdrop or a pull down;
 // the save action is a pill inside the sheet; a text prompt.
-import { tg, $, esc, hideMainButton } from "./core.js";
+import { tg, $, $$, esc, ask, hideMainButton } from "./core.js";
 import { t } from "./i18n.js";
 
 const CLOSE_AT = 90;   // px pulled down that close the sheet
@@ -9,27 +9,54 @@ const CLOSE_AT = 90;   // px pulled down that close the sheet
 // the pull goes to the sheet instead.
 const tgSwipes = (on) => { try { on ? tg?.enableVerticalSwipes?.() : tg?.disableVerticalSwipes?.(); } catch {} };
 
-/** Opens the sheet with `html` and returns its scrolling body; saveButton() puts the action under it. */
-export function openSheet(html) {
+// what the user has typed or picked in the sheet, to notice unsaved changes
+const formState = () => JSON.stringify($$("input, select, textarea, [aria-pressed]", $(".sheet-body")).map((e) => e.type === "checkbox" ? e.checked : e.getAttribute("aria-pressed") ?? e.value));
+const behind = () => $$(".top, #view, #fab, .tabs");
+let clean = "", opener = null, asking = false;
+
+/** Opens the sheet with `html` and returns its scrolling body; saveButton() puts the action under it.
+    The rest of the screen is inert meanwhile, so the keyboard and a screen reader stay in the sheet. */
+export function openSheet(html, label) {
   const s = $("#sheet");
+  if (s.hidden) opener = document.activeElement;
   s.innerHTML = `<div class="sheet-core">
       <div class="sheet-bar"><div class="grab" aria-hidden="true"></div>
         <button type="button" class="icon sheet-close" aria-label="${esc(t("btn.close"))}"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div><div class="sheet-body">${html}</div><div class="sheet-foot"></div></div>`;
   s.style.transform = ""; s.hidden = false; $("#sheet-bg").hidden = false;
   const body = $(".sheet-body", s);
-  $(".sheet-close", s).onclick = closeSheet;
+  $(".sheet-close", s).onclick = dismiss;
+  s.setAttribute("aria-label", label || $("h2", body)?.textContent || "");
+  clean = formState();
+  behind().forEach((e) => { e.inert = true; }); s.focus();
+  document.addEventListener("keydown", onKey);
   pullToClose(s);
   tgSwipes(false);
-  if (tg?.BackButton) { tg.BackButton.offClick(closeSheet); tg.BackButton.onClick(closeSheet); tg.BackButton.show(); }
+  if (tg?.BackButton) { tg.BackButton.offClick(dismiss); tg.BackButton.onClick(dismiss); tg.BackButton.show(); }
   return body;
 }
 
+const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); dismiss(); } };
+
+/** The user closes the sheet: unsaved changes are asked about first. closeSheet() itself closes at once. */
+export async function dismiss() {
+  if (asking) return;
+  if (formState() !== clean) {
+    asking = true;
+    try { if (!(await ask(t("confirm.discard")))) return; } finally { asking = false; }
+  }
+  closeSheet();
+}
+
 export function closeSheet() {
-  const s = $("#sheet"); if (!s) return;
+  const s = $("#sheet"); if (!s || s.hidden) return;
+  document.removeEventListener("keydown", onKey);
+  behind().forEach((e) => { e.inert = false; });
+  if (opener?.isConnected) opener.focus({ preventScroll: true });
+  opener = null;
   s.hidden = true; s.style.transform = ""; $("#sheet-bg").hidden = true; hideMainButton();
   tgSwipes(true);
-  if (tg?.BackButton) { tg.BackButton.offClick(closeSheet); tg.BackButton.hide(); }
+  if (tg?.BackButton) { tg.BackButton.offClick(dismiss); tg.BackButton.hide(); }
 }
 
 // A pull down closes the sheet when its content is scrolled to the top; otherwise the content scrolls.
@@ -52,7 +79,7 @@ function pullToClose(s) {
   const end = () => {
     if (y0 === null) return;
     s.classList.remove("dragging");
-    if (dy > CLOSE_AT) closeSheet(); else s.style.transform = "";
+    s.style.transform = ""; if (dy > CLOSE_AT) dismiss();
     y0 = null; dy = 0;
   };
   s.addEventListener("touchend", end); s.addEventListener("touchcancel", end);
