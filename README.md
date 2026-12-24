@@ -89,6 +89,9 @@ What the shortcut calls. Also served at `/shortcut/v1/*`; v1 only gets additive 
   Telegram's secret header.
 - Secrets live only in the environment (`/etc/tracker/env`, 0600); a secret-looking key in `config.toml` stops the
   service.
+- `database.encrypt = true` stores amounts, balances, merchants, cards, notes and raw events encrypted with
+  `TRACKER_DATA_KEY` (D-034), so psql, dumps and backups don't show them. It does not hide them from root on the
+  server, who has the key. Keep a copy of the key off the server and apart from the backups: lost key, lost data.
 - Bank texts are sensitive: keep the server yours and its backups encrypted. Bot chats are not end-to-end encrypted;
   `telegram.notify_detail = "short"` keeps amounts out of them.
 

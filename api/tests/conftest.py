@@ -19,14 +19,15 @@ import pytest
 HERE = Path(__file__).resolve().parent
 BOT_TOKEN = "123456:TEST-TOKEN"
 WEBHOOK_SECRET = "test-webhook-secret"
+DATA_KEY = "0f" * 32
 OWNER, FRIEND, STRANGER = 111, 222, 999      # 111 and 222 are whitelisted in config.test.toml
 TEST_DB = os.environ.get("TEST_DATABASE_URL", "")
 
 # Must be set before any `app` module is imported: config and the pool read them at import.
 os.environ.update({"TRACKER_CONFIG": str(HERE / "config.test.toml"), "TG_TOKEN": BOT_TOKEN,
-                   "TRACKER_WEBHOOK_SECRET": WEBHOOK_SECRET})
+                   "TRACKER_WEBHOOK_SECRET": WEBHOOK_SECRET, "TRACKER_DATA_KEY": DATA_KEY})
 for k in [k for k in os.environ if k.startswith("TRACKER_") and k not in
-          ("TRACKER_CONFIG", "TRACKER_WEBHOOK_SECRET")]:
+          ("TRACKER_CONFIG", "TRACKER_WEBHOOK_SECRET", "TRACKER_DATA_KEY")]:
     del os.environ[k]
 if TEST_DB:
     import re

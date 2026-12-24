@@ -52,6 +52,7 @@ newsecret() { python3 -c 'import secrets; print(secrets.token_hex(32))'; }
 add_env TRACKER_CONFIG /etc/tracker/config.toml
 add_env TRACKER_WEBHOOK_SECRET "$(newsecret)"
 add_env TG_TOKEN ""
+add_env TRACKER_DATA_KEY "$(newsecret)"   # used when database.encrypt is on (D-034); losing it loses the data
 
 log "Postgres: role app owns database tracker (password over localhost, D-023)"
 role_exists() { sudo -u postgres psql -X -Atc "select 1 from pg_roles where rolname = '$1'" | grep -q 1; }

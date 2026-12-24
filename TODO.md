@@ -88,6 +88,8 @@ These are for when the load grows.
 
 ## Security
 
+- [ ] **R-036** · P1 · Operations encrypted in the database (D-034): left are the merge, `reseal` on the server and the
+      old plain dumps; **idea**: rotation of the data key.
 - [ ] **R-016** · P0 · Auth via `initData` and the whitelist: left are the last acceptance items in the roadmap.
 - [ ] **idea** · Secret scanning in CI (gitleaks or the GitHub built-in one) on every pull request.
 - [ ] **idea** · An audit log of device token issue, rotation and removal, visible in Settings.

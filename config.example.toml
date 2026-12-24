@@ -1,6 +1,7 @@
 # Tracker settings (D-019). Copy to config.toml (or point TRACKER_CONFIG at your file) and edit.
 # Every key below is optional; the value shown is the default.
-# Secrets never go here — only in the environment: DATABASE_URL, TG_TOKEN, TRACKER_WEBHOOK_SECRET.
+# Secrets never go here — only in the environment: DATABASE_URL, TG_TOKEN, TRACKER_WEBHOOK_SECRET,
+# TRACKER_DATA_KEY.
 # Any key can be overridden with TRACKER_<SECTION>_<KEY>, e.g. TRACKER_TELEGRAM_ALLOWED_USER_IDS="[123456789]".
 
 [server]
@@ -10,6 +11,8 @@ shortcut_max_body = 32768              # bytes; Caddy also caps bodies at 64 KB
 
 [database]
 pool_max_size = 10                     # per process; max_connections in Postgres is 30 (D-014)
+encrypt = false                        # store amounts, balances, merchants, cards, notes and the raw events encrypted;
+                                       # needs TRACKER_DATA_KEY. For rows stored before: `python -m app.cli reseal`
 
 [telegram]
 bot_username = ""                      # without @

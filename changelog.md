@@ -20,6 +20,9 @@ RULES FOR AGENTS
 The first version of the project; the prototype is in progress and deployed on the VPS (R-001).
 
 ### Added
+- `database.encrypt`: amounts, balances, merchants, cards, notes, raw events, a user's merchant rules and queued message
+  texts are stored encrypted with `TRACKER_DATA_KEY`; `app.cli reseal` converts the stored rows, both ways. The app
+  works the same; off by default (R-036, D-034).
 - Notes from the bot chat: 📝 under an operation asks for a reply, and the reply becomes the note; a reply to the
   operation message works too, `-` clears it; both messages are then deleted and the operation message shows the
   note (only "has a note" with `notify_detail = "short"`) (R-034, D-032).
@@ -167,6 +170,7 @@ The first version of the project; the prototype is in progress and deployed on t
   merchant rules (R-023).
 
 ### Security
+- The access log keeps no query strings: they held search words and export link signatures (R-036, D-034).
 - Device token secrets are stored as sha256 (D-008).
 - Mini App requests are signed by Telegram (`initData` HMAC, max age `telegram.init_data_max_age_sec`) and limited
   to the `telegram.allowed_user_ids` whitelist; the webhook checks `X-Telegram-Bot-Api-Secret-Token` (D-013).
@@ -174,6 +178,8 @@ The first version of the project; the prototype is in progress and deployed on t
   tests run as `app_test` on `test-db` only (D-023).
 
 ### Migrations
+- `007_encryption.sql`: `enc` columns for encrypted values, `raw_events.payload` may be null; changes no data; reversible
+  once `reseal` has run with `encrypt = false` (D-034).
 - `001_init.sql` — the initial schema + default categories and merchant rules. Irreversible (initial).
 - `002_telegram.sql`: `users.telegram_user_id`, `users.notify`; `login` nullable; `password_hash` and `sessions`
   dropped; `transactions.confirmed_at`, `tg_chat_id`, `tg_message_id`; table `outbox`. Not reversible.

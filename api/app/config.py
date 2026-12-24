@@ -2,7 +2,8 @@
 
 - `config.toml` (path in `TRACKER_CONFIG`, default `<repo>/config.toml`) holds every non-secret setting;
   `config.example.toml` documents each key and its default. Without the file the defaults apply.
-- Secrets come only from the environment: `DATABASE_URL`, `TG_TOKEN`, `TRACKER_WEBHOOK_SECRET`.
+- Secrets come only from the environment: `DATABASE_URL`, `TG_TOKEN`, `TRACKER_WEBHOOK_SECRET`,
+  `TRACKER_DATA_KEY`.
   A secret-looking key in the TOML is a load error.
 - Any key can be overridden by `TRACKER_<SECTION>_<KEY>` (tests, CI); lists as JSON or comma-separated.
 - A wrong type or value stops the service with a clear message.
@@ -12,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import tomllib
 from pathlib import Path
 from typing import Literal, get_args, get_origin
@@ -21,7 +23,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 NotifyKind = Literal["expense", "income", "transfer", "withdrawal", "unparsed"]
 NOTIFY_KINDS: tuple[str, ...] = get_args(NotifyKind)
-SECRET_WORDS = ("token", "secret", "password", "database_url", "dsn")
+SECRET_WORDS = ("token", "secret", "password", "database_url", "dsn", "data_key")
 DEFAULT_PATH = Path(__file__).resolve().parents[2] / "config.toml"
 
 
@@ -53,6 +55,7 @@ class Server(Section):
 
 class Database(Section):
     pool_max_size: int = Field(10, ge=1)
+    encrypt: bool = False                        # seal amounts, merchants, notes and raw events (D-034)
 
 
 class Telegram(Section):
@@ -147,3 +150,12 @@ def bot_token() -> str:
 
 def webhook_secret() -> str:
     return os.environ.get("TRACKER_WEBHOOK_SECRET", "")
+
+
+def data_key() -> str:
+    """The master key of app/vault.py. Lost key = lost data: keep a copy away from the server and its backups."""
+    key = os.environ.get("TRACKER_DATA_KEY", "")
+    if not re.fullmatch(r"[0-9a-fA-F]{64}", key):
+        raise ConfigError("TRACKER_DATA_KEY must be 64 hex digits (openssl rand -hex 32): "
+                          "the data is encrypted or database.encrypt is on")
+    return key

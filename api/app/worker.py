@@ -6,7 +6,7 @@ import logging
 import signal
 import threading
 
-from . import config
+from . import config, vault
 from .db import migrate, pool
 from .notify import process_once
 
@@ -22,6 +22,8 @@ def run():
         log.warning("TG_TOKEN is not set: jobs will wait and retry")
     pool.open(wait=True)
     migrate()
+    with pool.connection() as c:
+        vault.check(c)
     log.info("bot worker started")
     try:
         while not stop.is_set():

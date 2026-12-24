@@ -35,6 +35,7 @@ Also: `docs/harness/commands.md` (setup, run, tests), `docs/harness/style.md`, `
 api/app/main.py          FastAPI app, static files, /healthz, migrations on startup
 api/app/shortcut_api.py  /shortcut/v1/* and /api/v1/* — the contract the shortcuts call (invariant 1)
 api/app/services.py      ingest, categorization, Wallet+push merge, reparse
+api/app/vault.py         encryption of amounts, merchants, notes and raw events (D-034)
 api/app/links.py         events of one action: own-account transfer pairs, notices, direction from balance
 api/app/parser.py        push and Wallet parsing, pure functions
 api/app/notify.py        outbox queue, bot message rendering, worker step (D-018, D-022)
